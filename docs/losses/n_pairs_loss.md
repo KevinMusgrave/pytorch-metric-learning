@@ -1,6 +1,6 @@
 # NPairsLoss
 
-[Improved Deep Metric Learning with Multi-class N-pair Loss Objective](http://www.nec-labs.com/uploads/images/Department-Images/MediaAnalytics/papers/nips16_npairmetriclearning.pdf)
+[Improved Deep Metric Learning with Multi-class N-pair Loss Objective](https://web.archive.org/web/20200226032409/http://www.nec-labs.com/uploads/images/Department-Images/MediaAnalytics/papers/nips16_npairmetriclearning.pdf)
 
 ```python {.signature}
 losses.NPairsLoss(**options)

@@ -52,7 +52,7 @@ Subclasses implement `compute_loss(x)` and return a
 
 ## CenterInvariantRegularizer
 
-[Deep Face Recognition with Center Invariant Loss](http://www1.ece.neu.edu/~yuewu/files/2017/twu024.pdf)
+[Deep Face Recognition with Center Invariant Loss](https://doi.org/10.1145/3126686.3126693)
 
 This encourages unnormalized embeddings or weights to all have the same Lp norm.
 For float16 and bfloat16 inputs, norms, squared deviations, and reduction are

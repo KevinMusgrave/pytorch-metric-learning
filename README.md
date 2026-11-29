@@ -59,6 +59,10 @@ margins, and reduction options.
 
 ## Learn more
 
+[Library contents](https://github.com/KevinMusgrave/pytorch-metric-learning/blob/master/CONTENTS.md)
+lists every loss, miner, distance, reducer, regularizer and sampler with its
+reference papers.
+
 The [documentation](https://kevinmusgrave.github.io/pytorch-metric-learning/) starts with a task index and a
 [concepts overview](https://kevinmusgrave.github.io/pytorch-metric-learning/concepts/) of embeddings, tuples, distances, loss
 terms, and reducers. Every component page states its signature, defaults,

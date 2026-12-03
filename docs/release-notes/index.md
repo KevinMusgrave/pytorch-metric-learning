@@ -1,5 +1,13 @@
 # Release notes
 
+## Unreleased
+
+- Preserve `RankNContrastLoss` values and gradients for large common similarity or
+  distance offsets, including overflow caused solely by that offset at small
+  temperatures.
+
+## Published versions
+
 - [3.0.4](3.0.4.md)
 - [3.0.3](3.0.3.md)
 - [3.0.2](3.0.2.md)

@@ -661,6 +661,20 @@ tied group to the first member's suffix, which keeps equal distances together as
 in `S_ij` requires. Evaluating each denominator separately would cost `O(N^3)`, as the
 authors' code does.
 
+Scores of one sign are shifted toward zero by their smallest absolute value before
+temperature division. A large common offset otherwise erases the small log-normalizer
+when `logcumsumexp` adds it to the scores, and the final subtraction cannot recover it.
+Three equally distant references with distinct target distances should contribute
+`(log(3) + log(2)) / 3`;
+float32 distances of `1e8` previously produced zero and incorrect input gradients.
+The shift is detached, preserving the objective's gradients. It never increases a
+score's magnitude, and mixed-sign rows are unchanged. Subtracting the maximum from
+every row would instead move a near-zero suffix far from zero and could overflow
+opposite-sign finite scores. Shifting before division also avoids overflow caused only
+by a common offset at a small temperature. The suffix algorithm and its complexity
+stay the same; the shift does not promise exact arithmetic for arbitrary within-row
+dynamic ranges.
+
 Targets are not cast to the embedding dtype, unlike most label handling here, because
 order is the whole objective, and target distances are computed in float64 for the same
 reason. Keeping targets in their own dtype is not enough: `|y_i - y_j|` and the L1 sum

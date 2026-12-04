@@ -5,6 +5,36 @@ and Claude (2026-10-29 re-review).
 Scope: the exact versions in `uv.lock`.
 These assessments do not authorize publication or establish CUDA acceptance.
 
+## Filelock reassessment (2026-12-04)
+
+Codex rechecked the eleven expired moderate/high assessments against the current
+GitHub advisory records and the installed `filelock==4.0.3` and `torch==2.14.0`
+sources. Their exact advisory IDs remain in `.code-polishy.json`; this review
+renews only those entries through 2027-01-03 UTC.
+
+The library, tests, executable recipes, and release scripts do not import
+filelock. PyTorch's lock wrapper, compiler cache, and debug callers select
+`FileLock`, which resolves to `UnixFileLock` on macOS/Linux and
+`WindowsFileLock` on Windows. No enabled caller selects the SQLite
+`ReadWriteLock`, strict-soft, soft reader/writer, marker, or lease APIs covered
+by the other advisories. The compilation regression uses the `eager` backend;
+it does not enable Inductor compilation or a shared compiler cache.
+
+The native Unix advisory GHSA-69hj-f68j-2879 requires another local account to
+replace or hard-link files onto a lock path. The local temporary directory is
+mode 0700, and CI uses ephemeral single-tenant hosted runners. GPU verification
+uses a disposable single-tenant host. The Windows ACL advisory
+GHSA-8mx5-7m5m-r77g likewise lacks an untrusted local account in the reviewed
+Windows CI environment. Native locks remain available; no `ENOSYS` soft-lock
+fallback is enabled. These environment-specific conclusions do not claim that
+filelock is safe in arbitrary applications or shared compiler caches.
+
+The exact findings therefore remain `not-affected`. Retain the aged lock rather
+than changing an unused vulnerable API during a numerical bug-fix release.
+Review the official fixed version at the next dependency update. Enabling any
+affected lock API, a shared untrusted cache, or multi-tenant compilation
+invalidates this assessment and requires a new review before use.
+
 ## Certificate trust
 
 [uv GHSA-hq85-5cpj-mr62](https://github.com/astral-sh/uv/security/advisories/GHSA-hq85-5cpj-mr62)

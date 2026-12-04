@@ -784,12 +784,12 @@
         "severity": "high",
         "status": "not-affected",
         "basis": "unreachable",
-        "reason": "PyTorch uses FileLock, resolved to UnixFileLock on the Mac/Linux development hosts and WindowsFileLock on Windows. Neither this project nor its enabled PyTorch callers use ReadWriteLock or SoftFileLock. See docs/security/dependency-assessments.md#retained-aged-dependencies.",
-        "impact": "The advisory-specific vulnerable API is not reached by the supported build, test, or library execution paths. Reassess before enabling the affected feature.",
+        "reason": "PyTorch uses FileLock, resolved to UnixFileLock on the Mac/Linux development hosts and WindowsFileLock on Windows. Neither this project nor its enabled PyTorch callers use ReadWriteLock or SoftFileLock. See docs/security/dependency-assessments.md#filelock-reassessment-2026-12-04.",
+        "impact": "The advisory prerequisites remain absent from the reviewed library, development, CI, and isolated GPU verification paths. Reassess before enabling SQLite or soft locks, untrusted shared cache directories, or multi-tenant compilation; review the official fixed release during the next dependency update.",
         "evidence": "https://osv.dev/vulnerability/GHSA-v4x8-3wr5-3wq8",
-        "owner": "Claude",
-        "reviewed": "2026-10-29",
-        "expires": "2026-11-28"
+        "owner": "Codex",
+        "reviewed": "2026-12-04",
+        "expires": "2027-01-03"
       },
       {
         "id": "ghsa-xmj3-9gf7-h52w",
@@ -836,11 +836,11 @@
         "status": "not-affected",
         "basis": "unreachable",
         "evidence": "https://github.com/advisories/GHSA-6627-m3xw-93mp",
-        "reason": "No project or installed dependency caller selects StrictSoftFileLock, SoftReadWriteLock or SQLite ReadWriteLock; PyTorch selects native UnixFileLock or WindowsFileLock. See docs/security/dependency-assessments.md#filelock-local-filesystem-advisories.",
-        "owner": "Claude",
-        "reviewed": "2026-10-29",
-        "expires": "2026-11-28",
-        "impact": "The advisory cannot cross its local-file trust boundary in the reviewed development and verification environments. Reassess before enabling affected APIs, compiled execution on shared hosts, untrusted shared caches or soft-lock fallback; review an aged fixed release from 2026-11-16."
+        "reason": "No project or installed dependency caller selects StrictSoftFileLock, SoftReadWriteLock or SQLite ReadWriteLock; PyTorch selects native UnixFileLock or WindowsFileLock. See docs/security/dependency-assessments.md#filelock-reassessment-2026-12-04.",
+        "owner": "Codex",
+        "reviewed": "2026-12-04",
+        "expires": "2027-01-03",
+        "impact": "The advisory prerequisites remain absent from the reviewed library, development, CI, and isolated GPU verification paths. Reassess before enabling SQLite or soft locks, untrusted shared cache directories, or multi-tenant compilation; review the official fixed release during the next dependency update."
       },
       {
         "id": "ghsa-69hj-f68j-2879",
@@ -853,11 +853,11 @@
         "status": "not-affected",
         "basis": "unreachable",
         "evidence": "https://github.com/advisories/GHSA-69hj-f68j-2879",
-        "reason": "PyTorch compiler locks are in the private per-user macOS temporary tree; CI on Linux, macOS and Windows and GPU checks use isolated single-tenant hosts and eager execution. No untrusted account can replace lock paths in the reviewed environments. See docs/security/dependency-assessments.md#filelock-local-filesystem-advisories.",
-        "owner": "Claude",
-        "reviewed": "2026-10-29",
-        "expires": "2026-11-28",
-        "impact": "The advisory cannot cross its local-file trust boundary in the reviewed development and verification environments. Reassess before enabling affected APIs, compiled execution on shared hosts, untrusted shared caches or soft-lock fallback; review an aged fixed release from 2026-11-16."
+        "reason": "PyTorch compiler locks are in the private per-user macOS temporary tree; CI on Linux, macOS and Windows and GPU checks use isolated single-tenant hosts and eager execution. No untrusted account can replace lock paths in the reviewed environments. See docs/security/dependency-assessments.md#filelock-reassessment-2026-12-04.",
+        "owner": "Codex",
+        "reviewed": "2026-12-04",
+        "expires": "2027-01-03",
+        "impact": "The advisory prerequisites remain absent from the reviewed library, development, CI, and isolated GPU verification paths. Reassess before enabling SQLite or soft locks, untrusted shared cache directories, or multi-tenant compilation; review the official fixed release during the next dependency update."
       },
       {
         "id": "ghsa-8mx5-7m5m-r77g",
@@ -870,11 +870,11 @@
         "status": "not-affected",
         "basis": "unreachable",
         "evidence": "https://github.com/advisories/GHSA-8mx5-7m5m-r77g",
-        "reason": "Windows runs only the eager CPU suite on an ephemeral single-tenant GitHub-hosted runner, which creates no filelock lock file and has no other local account to use inherited ACLs; SQLite ReadWriteLock is not called. See docs/security/dependency-assessments.md#filelock-local-filesystem-advisories.",
-        "owner": "Claude",
-        "reviewed": "2026-10-29",
-        "expires": "2026-11-28",
-        "impact": "The advisory cannot cross its local-file trust boundary in the reviewed development and verification environments. Reassess before enabling affected APIs, compiled execution on shared hosts, untrusted shared caches or soft-lock fallback; review an aged fixed release from 2026-11-16."
+        "reason": "Windows runs only the eager CPU suite on an ephemeral single-tenant GitHub-hosted runner, which creates no filelock lock file and has no other local account to use inherited ACLs; SQLite ReadWriteLock is not called. See docs/security/dependency-assessments.md#filelock-reassessment-2026-12-04.",
+        "owner": "Codex",
+        "reviewed": "2026-12-04",
+        "expires": "2027-01-03",
+        "impact": "The advisory prerequisites remain absent from the reviewed library, development, CI, and isolated GPU verification paths. Reassess before enabling SQLite or soft locks, untrusted shared cache directories, or multi-tenant compilation; review the official fixed release during the next dependency update."
       },
       {
         "id": "ghsa-9c4x-gm8v-wgc4",
@@ -887,11 +887,11 @@
         "status": "not-affected",
         "basis": "unreachable",
         "evidence": "https://github.com/advisories/GHSA-9c4x-gm8v-wgc4",
-        "reason": "No project or installed dependency caller selects StrictSoftFileLock, SoftReadWriteLock or SQLite ReadWriteLock; PyTorch selects native UnixFileLock or WindowsFileLock. See docs/security/dependency-assessments.md#filelock-local-filesystem-advisories.",
-        "owner": "Claude",
-        "reviewed": "2026-10-29",
-        "expires": "2026-11-28",
-        "impact": "The advisory cannot cross its local-file trust boundary in the reviewed development and verification environments. Reassess before enabling affected APIs, compiled execution on shared hosts, untrusted shared caches or soft-lock fallback; review an aged fixed release from 2026-11-16."
+        "reason": "No project or installed dependency caller selects StrictSoftFileLock, SoftReadWriteLock or SQLite ReadWriteLock; PyTorch selects native UnixFileLock or WindowsFileLock. See docs/security/dependency-assessments.md#filelock-reassessment-2026-12-04.",
+        "owner": "Codex",
+        "reviewed": "2026-12-04",
+        "expires": "2027-01-03",
+        "impact": "The advisory prerequisites remain absent from the reviewed library, development, CI, and isolated GPU verification paths. Reassess before enabling SQLite or soft locks, untrusted shared cache directories, or multi-tenant compilation; review the official fixed release during the next dependency update."
       },
       {
         "id": "ghsa-9j6q-wvj5-jgjg",
@@ -921,11 +921,11 @@
         "status": "not-affected",
         "basis": "unreachable",
         "evidence": "https://github.com/advisories/GHSA-cwqr-hh33-gh44",
-        "reason": "No project or installed dependency caller selects StrictSoftFileLock, SoftReadWriteLock or SQLite ReadWriteLock; PyTorch selects native UnixFileLock or WindowsFileLock. See docs/security/dependency-assessments.md#filelock-local-filesystem-advisories.",
-        "owner": "Claude",
-        "reviewed": "2026-10-29",
-        "expires": "2026-11-28",
-        "impact": "The advisory cannot cross its local-file trust boundary in the reviewed development and verification environments. Reassess before enabling affected APIs, compiled execution on shared hosts, untrusted shared caches or soft-lock fallback; review an aged fixed release from 2026-11-16."
+        "reason": "No project or installed dependency caller selects StrictSoftFileLock, SoftReadWriteLock or SQLite ReadWriteLock; PyTorch selects native UnixFileLock or WindowsFileLock. See docs/security/dependency-assessments.md#filelock-reassessment-2026-12-04.",
+        "owner": "Codex",
+        "reviewed": "2026-12-04",
+        "expires": "2027-01-03",
+        "impact": "The advisory prerequisites remain absent from the reviewed library, development, CI, and isolated GPU verification paths. Reassess before enabling SQLite or soft locks, untrusted shared cache directories, or multi-tenant compilation; review the official fixed release during the next dependency update."
       },
       {
         "id": "ghsa-fj95-fr6c-h845",
@@ -938,11 +938,11 @@
         "status": "not-affected",
         "basis": "unreachable",
         "evidence": "https://github.com/advisories/GHSA-fj95-fr6c-h845",
-        "reason": "No project or installed dependency caller selects StrictSoftFileLock, SoftReadWriteLock or SQLite ReadWriteLock; PyTorch selects native UnixFileLock or WindowsFileLock. See docs/security/dependency-assessments.md#filelock-local-filesystem-advisories.",
-        "owner": "Claude",
-        "reviewed": "2026-10-29",
-        "expires": "2026-11-28",
-        "impact": "The advisory cannot cross its local-file trust boundary in the reviewed development and verification environments. Reassess before enabling affected APIs, compiled execution on shared hosts, untrusted shared caches or soft-lock fallback; review an aged fixed release from 2026-11-16."
+        "reason": "No project or installed dependency caller selects StrictSoftFileLock, SoftReadWriteLock or SQLite ReadWriteLock; PyTorch selects native UnixFileLock or WindowsFileLock. See docs/security/dependency-assessments.md#filelock-reassessment-2026-12-04.",
+        "owner": "Codex",
+        "reviewed": "2026-12-04",
+        "expires": "2027-01-03",
+        "impact": "The advisory prerequisites remain absent from the reviewed library, development, CI, and isolated GPU verification paths. Reassess before enabling SQLite or soft locks, untrusted shared cache directories, or multi-tenant compilation; review the official fixed release during the next dependency update."
       },
       {
         "id": "ghsa-fq56-3cx3-fjxp",
@@ -955,11 +955,11 @@
         "status": "not-affected",
         "basis": "unreachable",
         "evidence": "https://github.com/advisories/GHSA-fq56-3cx3-fjxp",
-        "reason": "PyTorch selects native UnixFileLock on the reviewed macOS/Linux local filesystems and WindowsFileLock on Windows. SoftFileLock, leases and ENOSYS soft-lock fallback are not enabled. See docs/security/dependency-assessments.md#filelock-local-filesystem-advisories.",
-        "owner": "Claude",
-        "reviewed": "2026-10-29",
-        "expires": "2026-11-28",
-        "impact": "The advisory cannot cross its local-file trust boundary in the reviewed development and verification environments. Reassess before enabling affected APIs, compiled execution on shared hosts, untrusted shared caches or soft-lock fallback; review an aged fixed release from 2026-11-16."
+        "reason": "PyTorch selects native UnixFileLock on the reviewed macOS/Linux local filesystems and WindowsFileLock on Windows. SoftFileLock, leases and ENOSYS soft-lock fallback are not enabled. See docs/security/dependency-assessments.md#filelock-reassessment-2026-12-04.",
+        "owner": "Codex",
+        "reviewed": "2026-12-04",
+        "expires": "2027-01-03",
+        "impact": "The advisory prerequisites remain absent from the reviewed library, development, CI, and isolated GPU verification paths. Reassess before enabling SQLite or soft locks, untrusted shared cache directories, or multi-tenant compilation; review the official fixed release during the next dependency update."
       },
       {
         "id": "ghsa-j8f7-rjxc-mr56",
@@ -972,11 +972,11 @@
         "status": "not-affected",
         "basis": "unreachable",
         "evidence": "https://github.com/advisories/GHSA-j8f7-rjxc-mr56",
-        "reason": "No project or installed dependency caller selects StrictSoftFileLock, SoftReadWriteLock or SQLite ReadWriteLock; PyTorch selects native UnixFileLock or WindowsFileLock. See docs/security/dependency-assessments.md#filelock-local-filesystem-advisories.",
-        "owner": "Claude",
-        "reviewed": "2026-10-29",
-        "expires": "2026-11-28",
-        "impact": "The advisory cannot cross its local-file trust boundary in the reviewed development and verification environments. Reassess before enabling affected APIs, compiled execution on shared hosts, untrusted shared caches or soft-lock fallback; review an aged fixed release from 2026-11-16."
+        "reason": "No project or installed dependency caller selects StrictSoftFileLock, SoftReadWriteLock or SQLite ReadWriteLock; PyTorch selects native UnixFileLock or WindowsFileLock. See docs/security/dependency-assessments.md#filelock-reassessment-2026-12-04.",
+        "owner": "Codex",
+        "reviewed": "2026-12-04",
+        "expires": "2027-01-03",
+        "impact": "The advisory prerequisites remain absent from the reviewed library, development, CI, and isolated GPU verification paths. Reassess before enabling SQLite or soft locks, untrusted shared cache directories, or multi-tenant compilation; review the official fixed release during the next dependency update."
       },
       {
         "id": "ghsa-m462-7rxw-wvpg",
@@ -989,11 +989,11 @@
         "status": "not-affected",
         "basis": "unreachable",
         "evidence": "https://github.com/advisories/GHSA-m462-7rxw-wvpg",
-        "reason": "No project or installed dependency caller selects StrictSoftFileLock, SoftReadWriteLock or SQLite ReadWriteLock; PyTorch selects native UnixFileLock or WindowsFileLock. See docs/security/dependency-assessments.md#filelock-local-filesystem-advisories.",
-        "owner": "Claude",
-        "reviewed": "2026-10-29",
-        "expires": "2026-11-28",
-        "impact": "The advisory cannot cross its local-file trust boundary in the reviewed development and verification environments. Reassess before enabling affected APIs, compiled execution on shared hosts, untrusted shared caches or soft-lock fallback; review an aged fixed release from 2026-11-16."
+        "reason": "No project or installed dependency caller selects StrictSoftFileLock, SoftReadWriteLock or SQLite ReadWriteLock; PyTorch selects native UnixFileLock or WindowsFileLock. See docs/security/dependency-assessments.md#filelock-reassessment-2026-12-04.",
+        "owner": "Codex",
+        "reviewed": "2026-12-04",
+        "expires": "2027-01-03",
+        "impact": "The advisory prerequisites remain absent from the reviewed library, development, CI, and isolated GPU verification paths. Reassess before enabling SQLite or soft locks, untrusted shared cache directories, or multi-tenant compilation; review the official fixed release during the next dependency update."
       },
       {
         "id": "ghsa-rfpc-qcw5-3pc4",
@@ -1006,11 +1006,11 @@
         "status": "not-affected",
         "basis": "unreachable",
         "evidence": "https://github.com/advisories/GHSA-rfpc-qcw5-3pc4",
-        "reason": "PyTorch selects native UnixFileLock on the reviewed macOS/Linux local filesystems and WindowsFileLock on Windows. SoftFileLock, leases and ENOSYS soft-lock fallback are not enabled. See docs/security/dependency-assessments.md#filelock-local-filesystem-advisories.",
-        "owner": "Claude",
-        "reviewed": "2026-10-29",
-        "expires": "2026-11-28",
-        "impact": "The advisory cannot cross its local-file trust boundary in the reviewed development and verification environments. Reassess before enabling affected APIs, compiled execution on shared hosts, untrusted shared caches or soft-lock fallback; review an aged fixed release from 2026-11-16."
+        "reason": "PyTorch selects native UnixFileLock on the reviewed macOS/Linux local filesystems and WindowsFileLock on Windows. SoftFileLock, leases and ENOSYS soft-lock fallback are not enabled. See docs/security/dependency-assessments.md#filelock-reassessment-2026-12-04.",
+        "owner": "Codex",
+        "reviewed": "2026-12-04",
+        "expires": "2027-01-03",
+        "impact": "The advisory prerequisites remain absent from the reviewed library, development, CI, and isolated GPU verification paths. Reassess before enabling SQLite or soft locks, untrusted shared cache directories, or multi-tenant compilation; review the official fixed release during the next dependency update."
       }
     ]
   },

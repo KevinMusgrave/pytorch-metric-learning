@@ -126,6 +126,42 @@ reproduce them.
 
 ## Releases
 
+### Assess open pull requests
+
+When asked to assess open PRs and merge and release suitable changes, complete
+this assessment before the publication checklist below:
+
+1. **Review for malicious changes before executing contributor code.** Read
+   every open PR's complete diff and commits, including tests, generated files,
+   dependencies, install hooks, and workflows. Check for unexpected execution,
+   network access, credential access, obfuscation, and permission changes.
+   Record the findings and any unresolved security concerns.
+2. **Establish whether each change is a worthwhile bug fix.** Reproduce the
+   claimed failure on the merge target and verify the proposed behavior against
+   an independent reference. Check the relevant mathematics, values, gradients,
+   numerical stability, device and dtype behavior, edge cases, and distributed
+   semantics. Assess API changes, maintenance cost, and performance or memory
+   tradeoffs. A passing test added by the PR alone is not sufficient evidence.
+3. **Assess the architecture before choosing fixes.** Read the relevant recent
+   commit history and consider the open PRs together. Determine whether they
+   address independent defects or repeatedly patch a shared root cause. Compare
+   the targeted fixes with a broader architectural correction, including reuse
+   of existing shared helpers. Prefer the simplest coherent solution that
+   preserves valid behavior and reduces complexity and failure modes. Record
+   why targeted fixes or a broader correction are warranted before merging.
+4. **Edit and merge suitable PRs with their provenance intact.** Make necessary
+   edits on the contributor's PR branch, run the required verification, and
+   merge that PR. Preserve contributor commits and credit; do not copy their
+   changes into maintainer-authored replacements. Leave unsuitable PRs unmerged
+   and report why. If no suitable changes remain, report the assessment instead
+   of publishing an empty release.
+
+Once suitable changes are merged, follow the publication checklist and report
+the assessment, merged PRs, verification results, material tradeoffs, and
+published version.
+
+### Publish the release
+
 1. Update `version` in `pyproject.toml` and run `uv lock`. Write
    `docs/release-notes/VERSION.md` and link it from
    `docs/release-notes/index.md`; the release preflight requires the file, and

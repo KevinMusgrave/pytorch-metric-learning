@@ -316,6 +316,136 @@ class TestRankNContrastLoss(unittest.TestCase):
             anchors.append(torch.stack(terms).mean())
         self.assertAlmostEqual(loss.item(), torch.stack(anchors).mean().item())
 
+    def test_distant_equal_references_keep_loss_and_gradients(self):
+        for dtype, magnitude in (
+            (torch.float32, 1e8),
+            (torch.float64, 1e16),
+        ):
+            with self.subTest(dtype=dtype):
+                embeddings = tensor([[0.0, 0.0]], dtype).requires_grad_()
+                reference = tensor([[magnitude, 0.0]] * 3, dtype).requires_grad_()
+                actual = losses.RankNContrastLoss(temperature=1.0)(
+                    embeddings,
+                    tensor([0.0]),
+                    ref_emb=reference,
+                    ref_labels=tensor([1.0, 2.0, 3.0]),
+                )
+                expected = (torch.log(tensor(3.0)) + torch.log(tensor(2.0))) / 3
+                torch.testing.assert_close(
+                    actual.double(), expected, rtol=1e-6, atol=1e-7
+                )
+                actual.backward()
+                assert embeddings.grad is not None and reference.grad is not None
+                torch.testing.assert_close(
+                    embeddings.grad,
+                    torch.zeros_like(embeddings),
+                    rtol=0,
+                    atol=1e-6,
+                )
+                expected_gradient = tensor(
+                    [[2 / 9, 0.0], [1 / 18, 0.0], [-5 / 18, 0.0]], dtype
+                )
+                torch.testing.assert_close(
+                    reference.grad,
+                    expected_gradient,
+                    rtol=1e-5,
+                    atol=1e-6,
+                )
+
+    def test_small_temperature_preserves_equal_precomputed_scores(self):
+        temperature = 1e-32
+        matrix = tensor([[1e8, 1e8, 1e8]], torch.float32).requires_grad_()
+        actual = losses.RankNContrastLoss(temperature=temperature)(
+            tensor([[0.0]], torch.float32),
+            tensor([0.0]),
+            ref_emb=tensor([[0.0]] * 3, torch.float32),
+            ref_labels=tensor([1.0, 2.0, 3.0]),
+            mat=matrix,
+        )
+        expected = (torch.log(tensor(3.0)) + torch.log(tensor(2.0))) / 3
+        torch.testing.assert_close(actual.double(), expected, rtol=1e-6, atol=1e-7)
+        actual.backward()
+        assert matrix.grad is not None
+        torch.testing.assert_close(
+            matrix.grad * temperature,
+            tensor([[2 / 9, 1 / 18, -5 / 18]], torch.float32),
+            rtol=1e-5,
+            atol=1e-6,
+        )
+
+    def test_precomputed_large_offsets_preserve_relative_scores(self):
+        relative = tensor([[0.0, 8.0, 24.0], [16.0, 8.0, 0.0]])
+        matrix = (relative.float() + 1e8).requires_grad_()
+        expected_matrix = relative.clone().requires_grad_()
+        targets = tensor([0.0, 3.0])
+        ref_targets = tensor([-1.0, 2.0, 4.0])
+        actual = losses.RankNContrastLoss(temperature=2.0)(
+            tensor([[0.0], [0.0]], torch.float32),
+            targets,
+            ref_emb=tensor([[0.0]] * 3, torch.float32),
+            ref_labels=ref_targets,
+            mat=matrix,
+        )
+        terms = []
+        for i in range(2):
+            gaps = (targets[i] - ref_targets).abs()
+            for j in range(3):
+                differences = (
+                    expected_matrix[i, j] - expected_matrix[i, gaps >= gaps[j]]
+                )
+                terms.append(torch.log(torch.exp(differences / 2).sum()))
+        expected = torch.stack(terms).mean()
+        torch.testing.assert_close(actual.double(), expected, rtol=1e-5, atol=1e-6)
+        actual.backward()
+        expected.backward()
+        assert matrix.grad is not None and expected_matrix.grad is not None
+        torch.testing.assert_close(
+            matrix.grad.double(), expected_matrix.grad, rtol=1e-5, atol=1e-6
+        )
+
+    def test_equal_large_similarity_scores_keep_loss_and_gradients(self):
+        matrix = tensor([[1e8, 1e8, 1e8]], torch.float32).requires_grad_()
+        actual = losses.RankNContrastLoss(
+            temperature=1.0,
+            distance=distances.DotProductSimilarity(normalize_embeddings=False),
+        )(
+            tensor([[0.0]], torch.float32),
+            tensor([0.0]),
+            ref_emb=tensor([[0.0]] * 3, torch.float32),
+            ref_labels=tensor([1.0, 2.0, 3.0]),
+            mat=matrix,
+        )
+        expected = (torch.log(tensor(3.0)) + torch.log(tensor(2.0))) / 3
+        torch.testing.assert_close(actual.double(), expected, rtol=1e-6, atol=1e-7)
+        actual.backward()
+        torch.testing.assert_close(
+            matrix.grad,
+            tensor([[-2 / 9, -1 / 18, 5 / 18]], torch.float32),
+            rtol=1e-5,
+            atol=1e-6,
+        )
+
+    def test_score_offsets_preserve_small_suffixes_and_finite_range(self):
+        for values, expected in (
+            ([1e8, 0.0, 0.0], torch.log(tensor(2.0)) / 3),
+            ([-1e8, 0.0, 0.0], (tensor(1e8) + 2 * torch.log(tensor(2.0))) / 3),
+            ([3e38, -3e38, -2e38], tensor(1e38) / 3),
+        ):
+            with self.subTest(values=values):
+                actual = losses.RankNContrastLoss(
+                    temperature=1.0,
+                    distance=distances.DotProductSimilarity(normalize_embeddings=False),
+                )(
+                    tensor([[0.0]], torch.float32),
+                    tensor([0.0]),
+                    ref_emb=tensor([[0.0]] * 3, torch.float32),
+                    ref_labels=tensor([1.0, 2.0, 3.0]),
+                    mat=tensor([values], torch.float32),
+                )
+                torch.testing.assert_close(
+                    actual.double(), expected, rtol=1e-6, atol=1e-7
+                )
+
     def test_similarity_distance(self):
         embeddings = batch()
         targets = tensor(CASES["distinct"])

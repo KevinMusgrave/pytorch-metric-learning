@@ -1,5 +1,14 @@
 # Release notes
 
+## Unreleased
+
+- FastAPLoss accumulates low-precision histograms in float32, preserving finite
+  losses and gradients when positive-bin counts overflow their original dtype.
+  Nonempty float16 and bfloat16 losses retain float32 through reduction;
+  float64 distance matrices retain their precision.
+
+## Released versions
+
 - [3.0.4](3.0.4.md)
 - [3.0.3](3.0.3.md)
 - [3.0.2](3.0.2.md)

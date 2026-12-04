@@ -28,6 +28,13 @@ where the product $h_q^+ H_q^+$ or $H_q$ is zero contribute 0. With an
 `indices_tuple`, each query's loss is multiplied by its
 [miner weight](../losses.md#miner-weights).
 
+Float16 and bfloat16 distance matrices use float32 for bin interpolation,
+histogram counts, products, and reduction. This keeps large positive sets from
+overflowing before the average precision is normalized. Nonempty loss terms
+retain float32; float64 distance matrices retain float64, including a supplied
+`mat` with higher precision than the embeddings. Gradients still accumulate in
+the input dtype.
+
 **Example**:
 
 ```python

@@ -334,6 +334,13 @@ than casting back. Autocast is disabled over the statistics: widening the inputs
 alone still allows the covariance matrix product to narrow again. Mixed-dtype
 views retain the wider precision, and the casts preserve gradients to each view.
 
+FastAP widens the distance matrix before bin interpolation and histogram
+accumulation. Even normalized distances in [0, 4] can produce an overflowing
+float16 histogram product: 299 positives in one bin give a product of 89401,
+before the two normalizations recover an average precision of one. The matrix
+dtype determines the accumulation dtype, so a caller's float64 matrix is not
+narrowed to the embedding dtype. Loss terms remain wide through reduction.
+
 ## Stateful modules
 
 Cross-batch memory stores detached reference embeddings. Each forward validates

@@ -7,6 +7,10 @@
   Nonempty float16 and bfloat16 losses retain float32 through reduction;
   float64 distance matrices retain their precision.
 
+- Preserve `RankNContrastLoss` values and gradients for large common similarity or
+  distance offsets, including overflow caused solely by that offset at small
+  temperatures.
+
 ## Released versions
 
 - [3.0.4](3.0.4.md)

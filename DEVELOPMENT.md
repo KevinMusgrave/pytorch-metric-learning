@@ -129,7 +129,10 @@ reproduce them.
 1. Update `version` in `pyproject.toml` and run `uv lock`. Write
    `docs/release-notes/VERSION.md` and link it from
    `docs/release-notes/index.md`; the release preflight requires the file, and
-   the GitHub release uses it as its notes.
+   the GitHub release uses it as its notes. Credit contributors in a
+   `## Contributors` section using literal GitHub `@username` mentions, such
+   as `Thanks to @Afloat16 for ...`. A display name or profile link alone does
+   not substitute for an `@mention` in the GitHub release description.
 2. Renew dependency assessments in `.code-polishy.json` that would expire
    before the tag. Severity limits make critical assessments last at most seven
    days, so renew those within a week of tagging.
@@ -140,6 +143,8 @@ reproduce them.
 5. Create an annotated `v<VERSION>` tag on that exact commit and push only the
    tag. Prereleases use PEP 440 spelling, for example `v3.1.0rc1`, and become
    GitHub prereleases.
+6. After publication succeeds, read back the GitHub release description and
+   confirm that every credited contributor has an `@username` mention.
 
 The [release workflow](.github/workflows/release.yml) checks the tag against
 `pyproject.toml`, `master` history, the release notes, and that commit's CI

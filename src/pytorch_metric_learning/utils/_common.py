@@ -333,6 +333,21 @@ def logsumexp(
     return output
 
 
+def masked_log_softmax(values: Tensor, keep_mask: Tensor, temperature: float) -> Tensor:
+    work = values.to(accumulation_dtype(values.dtype))
+    if work.shape[1] == 0:
+        return work
+    scores = work if temperature >= 0 else -work
+    present = keep_mask.any(dim=1, keepdim=True)
+    offset = (
+        scores.detach().masked_fill(~keep_mask, -torch.inf).amax(dim=1, keepdim=True)
+    )
+    offset = offset.masked_fill(~present, 0)
+    logits = shifted_division(scores, offset, abs(temperature))
+    logits = logits.masked_fill(~keep_mask, -torch.inf).masked_fill(~present, 0)
+    return torch.nn.functional.log_softmax(logits, dim=1)
+
+
 def segment_logsumexp(values: Tensor, segments: Tensor, num_segments: int) -> Tensor:
     work = values.to(accumulation_dtype(values.dtype))
     maxima = work.new_full((num_segments,), -torch.inf)

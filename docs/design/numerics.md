@@ -977,3 +977,23 @@ NormalizedSoftmax delegates class-weight normalization to a distance that alread
 normalizes its inputs. It normalizes weights explicitly only when that distance
 leaves inputs unnormalized. This removes a duplicate reduction and applies the
 documented epsilon once, including weights whose norms are below epsilon.
+
+## Supervised contrastive log probabilities
+
+SupCon and MultiSupCon share a masked log-softmax over each anchor's eligible
+pairs. Subtracting an uncentered log partition from large scores loses both the
+log probability and its gradient: three equal float32 scores of 1e8 must give
+log(3), not zero. Choose a detached offset from eligible scores before temperature
+division, so excluded self-comparisons or mined-out references cannot move the
+normalization outside the useful precision range. Removing an offset after
+division would still allow finite scores to overflow at small temperatures.
+
+The temperature sign selects the offset direction, and `shifted_division`
+preserves representable spans between opposite finite extremes. Low-precision
+arithmetic widens before normalization. Empty reference axes and fully masked
+rows avoid an all-negative-infinity softmax. Positive averaging masks unused
+log probabilities before arithmetic; MultiSupCon also masks zero Jaccard weights
+before multiplication while retaining their positive-count contribution.
+Closed-form equal-score values and gradients, float64 cosine references, and
+restricted-pair reference calculations verify the public loss entry points,
+including separate reference embeddings and unused rows.

@@ -91,14 +91,13 @@ class MultiSupConLoss(BaseMetricLossFunction):
         mat = mat.to(dtype)
         if not self.distance.is_inverted:
             mat = -mat
-        mat = mat / self.temperature
-        denominator = _common.logsumexp(
-            mat, keep_mask=pos_mask | neg_mask, add_one=False, dim=1
+        log_prob = _common.masked_log_softmax(
+            mat, pos_mask | neg_mask, self.temperature
         )
-        log_prob = mat - denominator
         positives = pos_mask.sum(dim=1)
         rows = torch.where(positives > 0)[0]
-        weighted = (similarity * pos_mask * log_prob).sum(dim=1)[rows] / positives[rows]
+        log_prob = log_prob.masked_fill(~pos_mask | (similarity == 0), 0)
+        weighted = (similarity * log_prob).sum(dim=1)[rows] / positives[rows]
         return {"loss": {"losses": (-weighted).to(result_dtype), "indices": rows}}
 
     def default_reducer(self) -> BaseReducer:

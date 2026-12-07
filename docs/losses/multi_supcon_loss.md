@@ -49,6 +49,12 @@ references cost no intermediate tensor proportional to the number of classes.
 Label intersections retain float32 or float64 precision under autocast, so
 mixed-precision training preserves Jaccard weights and thresholded pairs.
 
+Log probabilities remove an offset from the eligible pairs before dividing by
+temperature. Large common scores therefore do not erase the log probability,
+and excluded pairs do not affect the offset. Zero-weight positives contribute
+zero even when their unweighted log probability is outside the working dtype's
+finite range; they still count in $|N(i)|$.
+
 **Supported combinations**: Reducers other than
 [ClassWeightedReducer](../reducers.md#classweightedreducer), `indices_tuple`,
 `ref_emb`, [MultipleLosses](multiple_losses.md) of label-set losses, and

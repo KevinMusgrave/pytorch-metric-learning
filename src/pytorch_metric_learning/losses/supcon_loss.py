@@ -23,15 +23,15 @@ class SupConLoss(GenericPairLoss):
         pos_mask, neg_mask = self.pair_masks(mat, pairs)
         if not self.distance.is_inverted:
             mat = -mat
-        mat = mat / self.temperature
-        denominator = _common.logsumexp(
-            mat, keep_mask=pos_mask | neg_mask, add_one=False, dim=1
+        log_prob = _common.masked_log_softmax(
+            mat, pos_mask | neg_mask, self.temperature
         )
-        log_prob = mat - denominator
         positives = pos_mask.sum(dim=1)
         rows = torch.where(positives > 0)[0]
-        mean_log_prob_pos = (pos_mask * log_prob).sum(dim=1)[rows] / positives[rows]
-        return {"loss": {"losses": -mean_log_prob_pos, "indices": rows}}
+        mean_log_prob_pos = (
+            log_prob.masked_fill(~pos_mask, 0).sum(dim=1)[rows] / positives[rows]
+        )
+        return {"loss": {"losses": (-mean_log_prob_pos).to(mat.dtype), "indices": rows}}
 
     def default_reducer(self) -> BaseReducer:
         return AvgNonZeroReducer()

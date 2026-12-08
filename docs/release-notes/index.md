@@ -1,5 +1,13 @@
 # Release notes
 
+## Unreleased
+
+- `HistogramLoss` constructs its positive and negative pair sets without enumerating
+  all triplets, reducing index memory and computation while preserving the loss and
+  gradients, including mined candidates and singleton classes.
+
+## Released versions
+
 - [3.0.5](3.0.5.md)
 - [3.0.4](3.0.4.md)
 - [3.0.3](3.0.3.md)

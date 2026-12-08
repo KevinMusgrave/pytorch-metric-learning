@@ -5,6 +5,19 @@ and pair/triplet conversion. These mutually dependent building blocks form one
 policy boundary. They must not depend on training, dataset downloading,
 retrieval backends, or distributed process management.
 
+## Histogram pair selection
+
+The histogram objective needs the distinct unordered pairs induced by valid
+triplets, but does not depend on which positive and negative were combined in
+each triplet. A positive pair participates exactly when its anchor has a negative
+candidate, and a negative pair participates exactly when its anchor has a positive
+candidate. Intersecting those anchor sets before unordered-pair deduplication
+therefore preserves both histograms, including restricted miner candidates and
+singleton classes. It avoids constructing the positive-by-negative product only
+to discard its repeated pairs. With label-derived candidates, intermediate index
+storage is quadratic in batch size instead of cubic. Explicit triplet input still
+costs proportionally to the input supplied by the caller.
+
 ## Tensor contracts
 
 Embeddings have shape `(batch, dimensions)`. Label equality defines positive

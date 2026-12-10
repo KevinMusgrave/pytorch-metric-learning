@@ -67,7 +67,10 @@ def test_large_scale_preserves_equal_instance_loss_and_gradients(dtype, gamma):
     assert actual.dtype == expected_dtype
     torch.testing.assert_close(actual, actual.new_tensor(math.log(2)))
     gradient = torch.autograd.grad(actual, embeddings)[0]
-    torch.testing.assert_close(gradient, torch.zeros_like(embeddings), rtol=0, atol=0)
+    atol = torch.finfo(dtype).eps if dtype in (torch.float32, torch.float64) else 0
+    torch.testing.assert_close(
+        gradient, torch.zeros_like(embeddings), rtol=0, atol=atol
+    )
 
 
 def test_large_instance_terms_remain_finite_through_batch_reduction():

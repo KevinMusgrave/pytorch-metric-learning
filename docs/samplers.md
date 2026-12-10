@@ -50,6 +50,10 @@ Yields batches of `batch_size // m` different classes with `m` indices per
 class, grouped by class. For example, `batch_size=100` and `m=5` gives 20
 classes with 5 samples each in every batch.
 
+Construction groups dataset indices in Python lists, without allocating a
+temporary tensor for every class. This reduces setup work on datasets with
+many classes and few examples per class.
+
 ```python
 sampler = samplers.MPerClassSampler(labels, m=4, batch_size=32)
 loader = torch.utils.data.DataLoader(dataset, batch_sampler=sampler)

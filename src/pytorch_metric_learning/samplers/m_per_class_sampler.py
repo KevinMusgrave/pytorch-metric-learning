@@ -4,7 +4,7 @@ import torch
 from torch.utils.data.sampler import Sampler
 
 from ..types import DatasetLabels
-from ._sampling import Rotation, as_label_list, indices_by_label
+from ._sampling import Rotation, as_label_list, grouped_indices
 
 
 class MPerClassSampler(Sampler[list[int]]):
@@ -26,10 +26,7 @@ class MPerClassSampler(Sampler[list[int]]):
         if self.batch_size % self.m_per_class != 0:
             raise ValueError("m must divide batch_size without any remainder")
         self.generator = generator
-        self.labels_to_indices = {
-            label: indices.tolist()
-            for label, indices in indices_by_label(as_label_list(labels)).items()
-        }
+        self.labels_to_indices = grouped_indices(as_label_list(labels))
         self.labels = list(self.labels_to_indices)
         if not self.labels:
             raise ValueError("labels must not be empty")

@@ -170,6 +170,47 @@ class TestSelectThreshold(unittest.TestCase):
         selection = select_threshold(scores, labels, defined_for_two, is_inverted=False)
         self.assertEqual(selection, (1.5, 2.0))
 
+    def test_integer_metric_keeps_one_point_advantage(self):
+        scores = torch.tensor([1.0, 3.0])
+        labels = torch.tensor([True, False])
+
+        def prioritize_specificity(counts):
+            return 2**24 * counts.true_negatives.long() + counts.true_positives.long()
+
+        for inverted in (False, True):
+            with self.subTest(inverted=inverted):
+                selection = select_threshold(
+                    -scores if inverted else scores,
+                    labels,
+                    prioritize_specificity,
+                    is_inverted=inverted,
+                )
+                self.assertEqual(selection, (-2.0 if inverted else 2.0, 2**24 + 1))
+
+    def test_unsigned_metric_keeps_first_maximum(self):
+        scores = torch.tensor([1.0, 3.0])
+        labels = torch.tensor([True, False])
+
+        def reward_match(counts):
+            return (counts.true_positives.long() + 2**24).to(torch.uint64)
+
+        selection = select_threshold(scores, labels, reward_match, is_inverted=False)
+        self.assertEqual(selection, (2.0, 2**24 + 1))
+
+    def test_undefined_metric_does_not_tie_negative_infinity(self):
+        scores = torch.tensor([1.0, 3.0, 5.0])
+        labels = torch.tensor([False, False, True])
+
+        def constrained_log_precision(counts):
+            matched = counts.true_positives + counts.false_positives
+            precision = counts.true_positives / matched
+            return torch.where(matched <= 2, precision.log(), torch.nan)
+
+        selection = select_threshold(
+            scores, labels, constrained_log_precision, is_inverted=False
+        )
+        self.assertEqual(selection, (2.0, -torch.inf))
+
     def test_inputs_are_not_tracked_or_changed(self):
         scores = torch.tensor([0.5, 0.1, 0.9], requires_grad=True, device=TEST_DEVICE)
         labels = torch.tensor([True, True, False], device=TEST_DEVICE)

@@ -135,6 +135,13 @@ preserves the reported value under `MatchFinder`. Selection runs on CPU copies
 because float64 counts are unavailable on MPS and a one-dimensional sort is cheap
 relative to the inference that produced the scores.
 
+Candidate selection takes the maximum of defined values in the metric's
+own dtype, then finds its first occurrence in the full candidate order.
+Replacing NaN with negative infinity can tie a valid log score, and introducing
+a floating sentinel can round distinct integer utilities to the same value.
+Integer and boolean metrics use NumPy's first-maximum reduction because
+PyTorch's CPU argmax does not cover boolean and wide unsigned tensors.
+
 Faiss and scikit-learn are optional and imported only when a Faiss backend is
 constructed or a mutual-information metric is computed. Missing packages raise
 `ModuleNotFoundError` naming the extra. Clustering metrics run only when named

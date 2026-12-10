@@ -176,7 +176,9 @@ that threshold. Candidates are every distinct way to separate the sorted scores:
   not match.
 - If no pair should match, it is `inf` for similarities and `-inf` for distances.
 
-When several candidates tie, the one with the fewest matches wins.
+Candidate values are compared in the metric's output dtype. NaN is excluded
+even when every defined value is negative infinity. When several candidates
+tie, the one with the fewest matches wins.
 
 ```python {.signature}
 class MatchCounts(NamedTuple):

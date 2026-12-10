@@ -16,6 +16,8 @@ batches.
 
 An M-per-class sampler preserves its batch label counts in every batch and
 repeats examples within a batch only when a class has fewer than M members.
+Its rotations use Python lists directly. Only fixed pairs and triplets need
+the flat index groups converted to tensors for tensor indexing.
 Balance and coverage conflict: with unequal class sizes, equal class counts per
 batch cannot visit every example once. Balance wins. Classes and each class's
 examples rotate through shuffled passes, which keeps counts within one of each

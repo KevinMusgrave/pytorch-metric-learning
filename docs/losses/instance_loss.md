@@ -23,6 +23,12 @@ the paper. With other labels, the target column is not necessarily an
 embedding with the same label. `indices_tuple` and `ref_emb` raise
 `ValueError`.
 
+Similarity scaling and cross-entropy use float32 for float16 and bfloat16
+matrices, including the per-query values passed to the reducer. This preserves
+small losses and representable gradients at the default scale and avoids
+overflow when larger `gamma` values multiply bounded similarities. Float32 and
+float64 matrices retain their precision.
+
 **Example**:
 
 ```python

@@ -12,6 +12,13 @@
 - [3.0.0rc2 (preview)](3.0.0rc2.md)
 - [3.0.0rc1 (preview)](3.0.0rc1.md)
 
+## Unreleased loss performance
+
+- `PNPLoss` computes ranking comparisons only for eligible positive pairs,
+  reducing memory and computation for batches with multiple classes.
+
+## Earlier releases
+
 Version 2 releases are listed on
 [GitHub releases](https://github.com/KevinMusgrave/pytorch-metric-learning/releases),
 and the [version 2 documentation](https://kevinmusgrave.github.io/pytorch-metric-learning/v2/)

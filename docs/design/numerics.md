@@ -824,6 +824,13 @@ reducer rather than narrowing their weighted averages prematurely.
 
 ## PNP penalties near zero
 
+PNP computes ranks only for positive pairs of anchors that have another positive.
+Every other rank is discarded by the objective. Selecting pairs before the sigmoid
+comparison reduces the ranking intermediate from a full batch cube to one row
+per eligible query-positive pair. Self-positives are retained, singleton classes
+remain negative candidates, and grouping the penalties back by anchor preserves
+the per-query average for unequal class sizes.
+
 Well-separated positives naturally produce very small soft negative ranks at
 the paper's temperature 0.01. Adding these ranks to 1 erased Ds, Dq, and Iu
 losses. Ib additionally subtracted nearly equal values and could replace a

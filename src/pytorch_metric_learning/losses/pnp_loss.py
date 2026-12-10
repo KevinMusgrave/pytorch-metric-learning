@@ -55,16 +55,15 @@ class PNPLoss(BaseMetricLossFunction):
         rows = matches.any(dim=1)
         if not rows.any():
             return {}
-        I_pos = matches.to(dtype)
-        I_pos.fill_diagonal_(1)
-        I_neg = diffs.to(dtype)
-        N_pos = torch.sum(I_pos, dim=1)
+        matches.fill_diagonal_(True)
+        N_pos = torch.sum(matches, dim=1, dtype=dtype)
+        anchors, positives = torch.where(matches & rows.unsqueeze(1))
         sim_all = _common.resolve_matrix(self.distance, embeddings, None, mat)
 
         output_dtype = sim_all.dtype
         sim_all = sim_all.to(_common.accumulation_dtype(output_dtype))
-        sim_diff = sim_all.unsqueeze(1) - sim_all.unsqueeze(2)
-        sim_sg = torch.sigmoid(sim_diff / self.anneal) * I_neg.unsqueeze(0)
+        sim_diff = sim_all[anchors] - sim_all[anchors, positives].unsqueeze(1)
+        sim_sg = torch.sigmoid(sim_diff / self.anneal) * diffs[positives]
         sim_all_rk = torch.sum(sim_sg, dim=-1)
 
         if self.variant == "Ds":
@@ -77,7 +76,10 @@ class PNPLoss(BaseMetricLossFunction):
             b = self.b
             sim_all_rk = 1 / b**2 * _x_minus_log1p(b * sim_all_rk)
 
-        loss = (torch.sum(sim_all_rk * I_pos, dim=-1) / N_pos)[rows].mean()
+        per_anchor = sim_all_rk.new_zeros(len(labels)).scatter_add(
+            0, anchors, sim_all_rk
+        )
+        loss = (per_anchor / N_pos)[rows].mean()
         loss = loss.to(output_dtype)
         return {
             "loss": {

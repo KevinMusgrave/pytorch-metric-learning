@@ -36,7 +36,11 @@ the batch; a query whose only positive is itself is excluded, and a batch
 without positive pairs, including an empty batch, gives a differentiable zero.
 The authors' batches give every query another positive, so this matches their
 average. Labels are required; `indices_tuple` and `ref_emb` raise
-`ValueError`. Memory grows with the cube of the batch size.
+`ValueError`. Ranking comparisons are constructed only for positives of eligible
+queries. With a batch of $N$ embeddings and $P$ such query-positive pairs,
+the ranking tensor has shape $(P, N)$. For balanced classes with $m$ members,
+this uses $m N^2$ entries instead of $N^3$. The single-class worst case still
+has cubic size.
 
 **Paper settings**: The paper recommends PNP-Dq with $\alpha = 8$:
 `PNPLoss(variant="Dq", alpha=8)`. The default `variant="O"` is the plain

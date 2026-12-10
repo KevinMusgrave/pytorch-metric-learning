@@ -307,6 +307,11 @@ bfloat16 inputs use the supported float32 inverse. Narrowing float64 to float32
 changed gradients and could round a valid random-walk system to a singular matrix
 when $\alpha$ was close to 1. It masks excluded terms with $-\infty$ before
 log-sum-exp.
+When the context weight is zero, only the embedding-to-proxy affinities are
+used. Solving the system against the proxy columns of the identity recovers
+exactly those columns of the inverse. This avoids computing the remaining
+inverse columns and the disabled context term. The solve retains the same
+accumulation dtype and gradients through the graph and proxies.
 Its intrinsic and context ranking reductions include the constant one as a
 zero logit. This keeps the paper's objective and violation mask while avoiding
 an explicit exponential followed by a logarithm. An all-excluded row has only

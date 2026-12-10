@@ -12,6 +12,13 @@
 - [3.0.0rc2 (preview)](3.0.0rc2.md)
 - [3.0.0rc1 (preview)](3.0.0rc1.md)
 
+## Unreleased intrinsic loss performance
+
+- `ManifoldLoss(lambda_c=0)` solves only for the proxy affinity columns and
+  avoids computing the disabled context term.
+
+## Earlier releases
+
 Version 2 releases are listed on
 [GitHub releases](https://github.com/KevinMusgrave/pytorch-metric-learning/releases),
 and the [version 2 documentation](https://kevinmusgrave.github.io/pytorch-metric-learning/v2/)

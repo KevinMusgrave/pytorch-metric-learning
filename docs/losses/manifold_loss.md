@@ -41,9 +41,12 @@ receive random proxies, which requires a batch of at least `num_proxies`
 embeddings; a smaller unlabeled batch raises `ValueError`. Labels must lie in
 `[0, num_proxies)`. An empty labeled batch gives a differentiable zero.
 `indices_tuple`, `ref_emb`, and `ref_labels` raise `ValueError`,
-as does an embedding dimension other than `embedding_size`. The matrix inverse
-is computed in float64 for float64 inputs and in float32 otherwise, preserving
+as does an embedding dimension other than `embedding_size`. The linear system
+is evaluated in float64 for float64 inputs and in float32 otherwise, preserving
 double-precision values and gradients while supporting low-precision inputs.
+With `lambda_c=0`, solving against the proxy columns of the identity computes
+the intrinsic affinities directly. The full inverse and context similarities
+are needed only when the context term contributes to the loss.
 The ranking terms evaluate the logarithm and exponential sum together, so a
 finite margin does not overflow an intermediate exponential when the loss and
 its gradients remain representable.

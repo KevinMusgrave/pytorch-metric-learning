@@ -14,7 +14,12 @@ from ._sampling import choose, shuffled
 def _label_columns(
     labels: Tensor | np.ndarray | Sequence[Sequence[int]], outer: int, inner: int
 ) -> tuple[list[int], list[int]]:
-    label_matrix = labels if isinstance(labels, Tensor) else np.asarray(labels)
+    if isinstance(labels, Tensor):
+        label_matrix = labels
+    elif isinstance(labels, np.ndarray):
+        label_matrix = np.asarray(labels)
+    else:
+        label_matrix = np.asarray(labels, dtype=object)
     if label_matrix.ndim != 2:
         raise ValueError("hierarchical labels must be two-dimensional")
     columns = label_matrix.shape[1]

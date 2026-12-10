@@ -24,7 +24,11 @@ provable result: every example at least once, and exactly once for equal class
 sizes that divide evenly. Weighting classes by size would spend fewer batches
 on small classes, but drops the equal class counts callers choose this sampler
 for. Hierarchical sampling uses the provided label columns to balance the
-requested levels and keeps independent draws. These are behavior contracts,
+requested levels and keeps independent draws. Python rows use an object array
+for column selection because NumPy may infer float64 for a mixture of small
+integers and unsigned 64-bit IDs. Rounding can then merge entire classes.
+Typed arrays and tensors already have a dtype and keep it.
+These are behavior contracts,
 independent of a training framework. Fixed triplets preserve the
 anchor/positive/negative label relation.
 Their consecutive triples map directly to an `indices_tuple` through

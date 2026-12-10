@@ -31,7 +31,8 @@ class InstanceLoss(BaseMetricLossFunction):
         labels = _common.labels_required(labels)
         _common.indices_tuple_not_supported(indices_tuple)
         _common.ref_not_supported(ref_emb)
-        sim1 = _common.resolve_matrix(self.distance, embeddings, None, mat) * self.gamma
+        sim1 = _common.resolve_matrix(self.distance, embeddings, None, mat)
+        sim1 = sim1.to(_common.accumulation_dtype(sim1.dtype)) * self.gamma
         _, sim_label = torch.unique(labels, return_inverse=True)
         loss = F.cross_entropy(sim1, sim_label, reduction="none")
         return {

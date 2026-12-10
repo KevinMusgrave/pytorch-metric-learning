@@ -1,5 +1,13 @@
 # Release notes
 
+## Unreleased InstanceLoss precision
+
+- `InstanceLoss` scales similarities and computes cross-entropy in float32 for
+  float16 and bfloat16 matrices, retaining that precision through reduction.
+  This preserves small losses and gradients at the default gamma and prevents
+  intermediate overflow for large scales. Float32 and float64 retain their
+  existing precision and the label mapping is unchanged.
+
 - [3.0.5](3.0.5.md)
 - [3.0.4](3.0.4.md)
 - [3.0.3](3.0.3.md)

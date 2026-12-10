@@ -822,6 +822,19 @@ the opposite score direction; empty eligible sets keep a finite zero offset and
 retain their zero contribution. Low-precision losses retain float32 through the
 reducer rather than narrowing their weighted averages prematurely.
 
+## InstanceLoss scaling and cross-entropy
+
+InstanceLoss widens low-precision similarities before scaling and cross-entropy,
+retaining float32 through reduction. At the default gamma of 64, a score gap of
+10 can round a float16 cross-entropy to zero and erase the target-score gradient.
+A gap of 20 also erases negative probabilities before multiplication by gamma
+can restore a representable embedding gradient. Wider arithmetic avoids those
+early roundings. Scaling two identical float16 embeddings by gamma 100000
+previously produced infinite logits and NaN loss, although the objective is
+log(2) with zero embedding gradients. Keeping wide per-query terms also prevents
+overflow before their batch average. Binary softplus references independently
+check losses and gradients; the label-rank target convention remains unchanged.
+
 ## PNP penalties near zero
 
 Well-separated positives naturally produce very small soft negative ranks at

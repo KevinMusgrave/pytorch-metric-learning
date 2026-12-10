@@ -77,6 +77,59 @@ def test_float64_manifold_values_and_gradients(alpha, lambda_c):
         )
 
 
+@pytest.mark.parametrize("dtype", [torch.float32, torch.float64])
+@pytest.mark.parametrize("shape", [(7, 2), (2, 5), (9, 3)])
+def test_intrinsic_only_scores_and_gradients_with_partial_proxy_columns(dtype, shape):
+    size, proxies_count = shape
+    generator = torch.Generator(device=TEST_DEVICE).manual_seed(135)
+    embeddings = torch.randn(
+        size,
+        4,
+        generator=generator,
+        device=TEST_DEVICE,
+        dtype=dtype,
+        requires_grad=True,
+    )
+    proxies = torch.randn(
+        proxies_count,
+        4,
+        generator=generator,
+        device=TEST_DEVICE,
+        dtype=dtype,
+        requires_grad=True,
+    )
+    labels = torch.arange(size, device=TEST_DEVICE) % proxies_count
+    loss = ManifoldLoss(4, proxies_count, alpha=0.8, lambda_c=0).to(TEST_DEVICE, dtype)
+    actual = evaluate(loss, embeddings, proxies, labels)
+    expected = reference_loss(embeddings.double(), proxies.double(), labels, 0.8, 0.0)
+    actual_gradients = torch.autograd.grad(
+        actual, (embeddings, proxies), retain_graph=True
+    )
+    expected_gradients = torch.autograd.grad(expected, (embeddings, proxies))
+    tolerance = 2e-5 if dtype == torch.float32 else 1e-11
+    torch.testing.assert_close(
+        actual.double(), expected, rtol=tolerance, atol=tolerance
+    )
+    for actual_gradient, expected_gradient in zip(
+        actual_gradients, expected_gradients, strict=True
+    ):
+        torch.testing.assert_close(
+            actual_gradient, expected_gradient, rtol=tolerance, atol=tolerance
+        )
+
+
+def test_intrinsic_only_single_proxy_has_zero_penalty_and_gradients():
+    embeddings, proxies, labels = inputs()
+    proxies = proxies[:1].detach().requires_grad_()
+    labels = torch.zeros_like(labels)
+    loss = ManifoldLoss(3, 1, lambda_c=0).to(TEST_DEVICE).double()
+    actual = evaluate(loss, embeddings, proxies, labels)
+    gradients = torch.autograd.grad(actual, (embeddings, proxies))
+    assert actual.item() == 0
+    for gradient in gradients:
+        torch.testing.assert_close(gradient, torch.zeros_like(gradient))
+
+
 @pytest.mark.parametrize("alpha", [0.8, 0.99])
 def test_float64_manifold_passes_numerical_gradient_check(alpha):
     embeddings, proxies, labels = inputs()

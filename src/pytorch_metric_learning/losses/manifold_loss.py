@@ -82,7 +82,15 @@ class ManifoldLoss(BaseMetricLossFunction):
         log_D = torch.logsumexp(log_S, dim=1)
         S_bar = torch.exp(log_S - (log_D.unsqueeze(0) + log_D.unsqueeze(1)) / 2)
         dtype = _common.accumulation_dtype(S_bar.dtype)
-        L = torch.inverse(Y.to(dtype) - self.alpha * S_bar.to(dtype)).to(S_bar.dtype)
+        system = Y.to(dtype) - self.alpha * S_bar.to(dtype)
+        if self.lambda_c == 0:
+            proxy_affinity = torch.linalg.solve(system, Y[:, N:].to(dtype)).to(
+                S_bar.dtype
+            )
+            scores = (1 - self.alpha) * proxy_affinity[:N]
+            intrinsic = self.ranking_term(scores, rows, meta_classes)
+            return {"loss": {"losses": intrinsic, "indices": None}}
+        L = torch.inverse(system).to(S_bar.dtype)
         F = (1 - self.alpha) * L
         F_p = F[N:, :]
         F_e = F[:N, :]

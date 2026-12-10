@@ -31,6 +31,12 @@ the supplied `indices_tuple`. Each unordered pair is counted once, so duplicate
 pairs from triplet enumeration do not change the histograms. Similarities must
 lie in $[-1, 1]$. Similarities are clamped to $[-1, 1]$, so identical or opposite embeddings fall in the end bins.
 
+Bin interpolation and counts use float32 for float16 and bfloat16 inputs,
+and retain float64 for float64 inputs. Histograms are normalized before
+conversion back to the similarity dtype, so large pair counts cannot overflow
+the low-precision accumulator. Interpolation splits each pair's mass between
+adjacent nodes while preserving a total probability of one up to rounding.
+
 **Example**:
 
 ```python

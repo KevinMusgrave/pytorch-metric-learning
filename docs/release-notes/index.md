@@ -12,6 +12,14 @@
 - [3.0.0rc2 (preview)](3.0.0rc2.md)
 - [3.0.0rc1 (preview)](3.0.0rc1.md)
 
+## Unreleased histogram accuracy
+
+- `HistogramLoss` preserves double-precision interpolation and normalizes
+  histogram counts before narrowing low-precision results. Large pair sets
+  avoid half-precision overflow, and collapsed embeddings retain unit loss.
+
+## Earlier releases
+
 Version 2 releases are listed on
 [GitHub releases](https://github.com/KevinMusgrave/pytorch-metric-learning/releases),
 and the [version 2 documentation](https://kevinmusgrave.github.io/pytorch-metric-learning/v2/)

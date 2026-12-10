@@ -65,15 +65,18 @@ class HistogramLoss(BaseMetricLossFunction):
 
     def compute_density(self, distances: Tensor) -> Tensor:
         size = distances.size(0)
+        output_dtype = distances.dtype
+        distances = distances.to(_common.accumulation_dtype(output_dtype))
         distances = distances.clamp(-1, 1)
-        r_star = torch.floor((distances.float() + 1) / self.delta).to(dtype=torch.long)
+        positions = (distances + 1) * (self.num_bins / 2)
+        r_star = torch.floor(positions).to(dtype=torch.long)
         r_star = r_star.clamp(0, self.num_bins - 1)
-        delta_ijr_a = (distances + 1 - r_star * self.delta) / self.delta
-        delta_ijr_b = ((r_star + 1) * self.delta - 1 - distances) / self.delta
+        delta_ijr_a = positions - r_star
+        delta_ijr_b = 1 - delta_ijr_a
         density = distances.new_zeros(self.num_bins + 1)
-        density.scatter_add_(0, r_star + 1, delta_ijr_a.to(dtype=distances.dtype))
-        density.scatter_add_(0, r_star, delta_ijr_b.to(dtype=distances.dtype))
-        return density / size
+        density.scatter_add_(0, r_star + 1, delta_ijr_a)
+        density.scatter_add_(0, r_star, delta_ijr_b)
+        return (density / size).to(output_dtype)
 
     def default_distance(self) -> BaseDistance:
         return CosineSimilarity()

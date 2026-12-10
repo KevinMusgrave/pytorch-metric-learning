@@ -822,6 +822,16 @@ the opposite score direction; empty eligible sets keep a finite zero offset and
 retain their zero contribution. Low-precision losses retain float32 through the
 reducer rather than narrowing their weighted averages prematurely.
 
+## Histogram interpolation precision
+
+HistogramLoss accumulates its linear interpolation weights in the similarity
+matrix's accumulation dtype. Integer bin indices must not enter floating
+arithmetic with Python scalars before conversion, because PyTorch can select
+the default float32 dtype and lose float64 precision. A scaled bin position
+and its fractional part define complementary weights. Counts are normalized
+before conversion to the original dtype, avoiding half-precision count
+overflow while preserving the histogram and loss output dtypes.
+
 ## PNP penalties near zero
 
 Well-separated positives naturally produce very small soft negative ranks at

@@ -31,8 +31,23 @@ class SparseCentersRegularizer(BaseRegularizer):
         center_similarities_masked = torch.clamp(
             2.0 * center_similarities[self.same_class_mask], max=2
         )
+        first, second = torch.where(self.same_class_mask)
+        dtype = _common.accumulation_dtype(x.dtype)
+        epsilon = _common.normalization_eps(_common.input_dtype(x))
+        bounded = x.detach().to(dtype).clamp(-epsilon, epsilon)
+        unit_rows = torch.linalg.vector_norm(bounded, dim=1) >= epsilon
+        unit_pairs = unit_rows[first] & unit_rows[second]
+        normalized = _common.normalize(x, output_dtype=dtype)
+        distances = torch.linalg.vector_norm(
+            normalized[first] - normalized[second], dim=1
+        )
+        fallback = torch.where(
+            unit_pairs, 1, 2.0 + small_val - center_similarities_masked
+        )
         divisor = 2 * torch.sum(self.same_class_mask)
-        reg = torch.sqrt(2.0 + small_val - center_similarities_masked)
+        reg = torch.where(unit_pairs, distances, torch.sqrt(fallback)).to(
+            center_similarities.dtype
+        )
         return {
             "loss": {
                 "losses": reg,

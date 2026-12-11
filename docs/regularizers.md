@@ -148,6 +148,11 @@ The regularized tensor must have `num_classes * centers_per_class` rows. The
 term carries a divisor equal to twice the number of same-class center pairs, so
 it requires [DivisorReducer](reducers.md#divisorreducer), the default.
 
+Distances between unit-length centers are computed from their normalized vector
+differences. This preserves small distances and gradients when nearby centers'
+cosine similarity would round to one. Zero or very small centers whose
+normalization is limited by epsilon retain the cosine-based objective.
+
 **Default distance**:
 
 - [`CosineSimilarity()`](distances.md#cosinesimilarity)

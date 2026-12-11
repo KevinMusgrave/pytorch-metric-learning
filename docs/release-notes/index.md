@@ -1,5 +1,13 @@
 # Release notes
 
+## Unreleased
+
+- Preserve SparseCentersRegularizer distances and gradients as class centers
+  approach each other, including low-precision and autocast inputs. Zero and
+  epsilon-clamped centers retain their existing cosine-based objective.
+
+## Released versions
+
 - [3.0.5](3.0.5.md)
 - [3.0.4](3.0.4.md)
 - [3.0.3](3.0.3.md)

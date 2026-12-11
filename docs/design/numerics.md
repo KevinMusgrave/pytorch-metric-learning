@@ -977,3 +977,20 @@ NormalizedSoftmax delegates class-weight normalization to a distance that alread
 normalizes its inputs. It normalizes weights explicitly only when that distance
 leaves inputs unnormalized. This removes a duplicate reduction and applies the
 documented epsilon once, including weights whose norms are below epsilon.
+
+## Sparse center distances
+
+For unit-length centers, `sqrt(2 - 2*cosine)` equals their Euclidean distance.
+The cosine form loses nearby differences when the dot product rounds to one,
+returning zero regularization and zero gradients before centers have merged.
+Subtract normalized vectors instead, keeping normalization and distance arithmetic
+in accumulation precision and returning terms in the existing similarity dtype.
+
+Normalization clamps norms below its input-specific epsilon. Those rows are not
+unit length, so pairs containing them retain the existing cosine expression.
+The norm of coordinates clipped to `[-epsilon, epsilon]` determines whether the
+original norm reaches epsilon without overflowing on large finite coordinates.
+The unused square-root branch receives a positive constant, preventing undefined
+backward operations at a zero radicand. Existing scaled normalization preserves
+unit directions for large finite rows. Independent vector-distance references
+cover nearby and merged centers, large scales, zero/tiny rows, and autocast.

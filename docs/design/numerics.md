@@ -341,6 +341,25 @@ before the two normalizations recover an average precision of one. The matrix
 dtype determines the accumulation dtype, so a caller's float64 matrix is not
 narrowed to the embedding dtype. Loss terms remain wide through reduction.
 
+FastAP histograms with at least 32 bins visit four centers around each distance's
+insertion point in the original `linspace` grid, then scatter the unchanged
+triangular pulses into query histograms. This replaces the bin-by-query-by-item
+intermediate with quadratic pair storage and query-by-bin outputs. Two centers
+are insufficient: rounded grid spacing can make both neighbors contribute at
+an exact center, and dropping a tiny pulse can discard a full-width derivative.
+The original `abs`/`relu` expression retains the subgradients at centers and
+support endpoints. Input distances are not clamped to the histogram range.
+
+Dense calculation remains for fewer than 32 bins, subnormal bin widths, or
+`num_bins * finfo(dtype).eps > 1/8`. The precision bound leaves enough separation
+between every second center for the four-neighbor support search; finer grids
+can contain repeated centers. An additive NaN-row bias preserves the dense
+calculation's propagation through both histogram values and gradients. A
+row-wise full-grid reference checks values, gradients, miner weights, support
+boundaries, and nonfinite supplied matrices. CPU measurements cover full loss
+forward/backward time and unique autograd-saved storage; accelerator performance
+requires separate measurement.
+
 ## Stateful modules
 
 Cross-batch memory stores detached reference embeddings. Each forward validates

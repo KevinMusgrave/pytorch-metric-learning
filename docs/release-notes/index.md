@@ -1,5 +1,13 @@
 # Release notes
 
+## Unreleased
+
+- Reduce FastAPLoss histogram intermediates for 32 or more bins by accumulating
+  only nearby triangular contributions. Preserve the original boundary
+  gradients and retain dense calculation for small or unresolved grids.
+
+## Released versions
+
 - [3.0.5](3.0.5.md)
 - [3.0.4](3.0.4.md)
 - [3.0.3](3.0.3.md)

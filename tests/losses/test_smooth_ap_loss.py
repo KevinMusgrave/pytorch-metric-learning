@@ -4,6 +4,7 @@ import torch
 import torch.nn.functional as F
 
 from pytorch_metric_learning.losses import SmoothAPLoss
+from pytorch_metric_learning.reducers import AvgNonZeroReducer, MeanReducer
 
 from .. import TEST_DEVICE, TEST_DTYPES
 
@@ -115,6 +116,10 @@ def sigmoid_rank_step(sims, query, item, other, temperature):
 def direct_smooth_ap(embeddings, labels, temperature):
     x = F.normalize(embeddings.double(), dim=1)
     sims = x @ x.T
+    return direct_smooth_ap_from_scores(sims, labels, temperature)
+
+
+def direct_smooth_ap_from_scores(sims, labels, temperature):
     batch = len(labels)
     precisions = []
     for q in range(batch):
@@ -174,3 +179,115 @@ class TestSmoothAPLabelSets(unittest.TestCase):
                         rtol=rtol,
                         atol=atol,
                     )
+
+
+class TestSmoothAPSmallPenalties(unittest.TestCase):
+    def test_small_matrix_penalties_keep_values_and_gradients(self):
+        dtypes = list(TEST_DTYPES)
+        if TEST_DEVICE.type == "cpu" and torch.bfloat16 not in dtypes:
+            dtypes.append(torch.bfloat16)
+        dtype_pairs = [(dtype, dtype) for dtype in dtypes]
+        if torch.float64 in TEST_DTYPES:
+            dtype_pairs.extend(
+                [(torch.float16, torch.float64), (torch.float64, torch.float32)]
+            )
+        for embedding_dtype, dtype in dtype_pairs:
+            for reducer_type in [MeanReducer, AvgNonZeroReducer]:
+                with self.subTest(
+                    embedding_dtype=embedding_dtype,
+                    dtype=dtype,
+                    reducer=reducer_type.__name__,
+                ):
+                    cosine = 0.9 if dtype in (torch.float16, torch.bfloat16) else 0.8
+                    labels = torch.tensor([0, 0, 1, 1], device=TEST_DEVICE)
+                    same = labels[:, None] == labels[None, :]
+                    matrix = torch.where(same, 1.0, cosine).to(dtype).requires_grad_()
+                    reference = matrix.detach().to(device="cpu", dtype=torch.float64)
+                    reference.requires_grad_()
+                    actual = SmoothAPLoss(reducer=reducer_type())(
+                        torch.zeros(4, 2, device=TEST_DEVICE, dtype=embedding_dtype),
+                        labels,
+                        mat=matrix,
+                    )
+                    expected = direct_smooth_ap_from_scores(
+                        reference, labels.cpu(), TEMPERATURE
+                    )
+                    self.assertEqual(
+                        actual.dtype, torch.promote_types(embedding_dtype, dtype)
+                    )
+                    self.assertGreater(actual.item(), 0)
+                    tolerance = (
+                        1e-2 if dtype in (torch.float16, torch.bfloat16) else 3e-6
+                    )
+                    torch.testing.assert_close(
+                        actual.to(device="cpu", dtype=torch.float64),
+                        expected,
+                        rtol=tolerance,
+                        atol=0,
+                    )
+                    actual_gradient = torch.autograd.grad(actual, matrix)[0]
+                    expected_gradient = torch.autograd.grad(expected, reference)[0]
+                    torch.testing.assert_close(
+                        actual_gradient.to(device="cpu", dtype=torch.float64),
+                        expected_gradient,
+                        rtol=tolerance,
+                        atol=0,
+                    )
+
+    def test_default_temperature_retains_embedding_learning_signal(self):
+        for dtype in TEST_DTYPES:
+            with self.subTest(dtype=dtype):
+                direction = (
+                    [14, 7, 3, 1, 1] if dtype == torch.float16 else [13, 9, 2, 1, 1]
+                )
+                embeddings = (
+                    torch.tensor(
+                        [[16, 0, 0, 0, 0], [16, 0, 0, 0, 0], direction, direction],
+                        device=TEST_DEVICE,
+                        dtype=dtype,
+                    )
+                    / 16
+                )
+                embeddings.requires_grad_()
+                reference = embeddings.detach().to(device="cpu", dtype=torch.float64)
+                reference.requires_grad_()
+                labels = torch.tensor([0, 0, 1, 1], device=TEST_DEVICE)
+                actual = SmoothAPLoss(reducer=AvgNonZeroReducer())(embeddings, labels)
+                expected = direct_smooth_ap(reference, labels.cpu(), TEMPERATURE)
+                tolerance = 0.03 if dtype == torch.float16 else 3e-6
+                self.assertEqual(actual.dtype, dtype)
+                self.assertGreater(actual.item(), 0)
+                torch.testing.assert_close(
+                    actual.to(device="cpu", dtype=torch.float64),
+                    expected,
+                    rtol=tolerance,
+                    atol=0,
+                )
+                actual_gradient = torch.autograd.grad(actual, embeddings)[0]
+                expected_gradient = torch.autograd.grad(expected, reference)[0]
+                self.assertTrue(actual_gradient.abs().any())
+                torch.testing.assert_close(
+                    actual_gradient.to(device="cpu", dtype=torch.float64),
+                    expected_gradient,
+                    rtol=tolerance,
+                    atol=1e-12,
+                )
+
+    def test_empty_and_zero_penalty_sets_keep_zero_gradients(self):
+        for dtype in TEST_DTYPES:
+            for values in [[], [0], [0, 1], [0, 0]]:
+                with self.subTest(dtype=dtype, labels=values):
+                    labels = torch.tensor(values, dtype=torch.long, device=TEST_DEVICE)
+                    embeddings = torch.ones(
+                        len(values),
+                        2,
+                        device=TEST_DEVICE,
+                        dtype=dtype,
+                        requires_grad=True,
+                    )
+                    actual = SmoothAPLoss()(embeddings, labels)
+                    gradient = torch.autograd.grad(actual, embeddings)[0]
+                    self.assertEqual(actual.dtype, dtype)
+                    self.assertEqual(actual.item(), 0)
+                    self.assertTrue(torch.isfinite(gradient).all())
+                    self.assertFalse(gradient.any())

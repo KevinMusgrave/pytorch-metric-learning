@@ -1,5 +1,14 @@
 # Release notes
 
+## Unreleased
+
+- Preserve small SmoothAPLoss penalties by computing negative-rank fractions
+  directly and accumulating low-precision ranks in float32. Nonzero reducers no
+  longer drop these queries and their gradients because average precision rounded
+  to one.
+
+## Released versions
+
 - [3.0.5](3.0.5.md)
 - [3.0.4](3.0.4.md)
 - [3.0.3](3.0.3.md)

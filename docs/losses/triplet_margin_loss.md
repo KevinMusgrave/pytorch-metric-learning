@@ -32,6 +32,18 @@ swap distance is computed between the reference rows. Triplets come from labels
 or from the supplied `indices_tuple`; pairs are combined into every triplet
 that shares an anchor.
 
+Dense `swap=True` calls reuse a positive-negative distance when several triplets
+contain the same reference pair. The original triplet order and multiplicity
+are retained, including each triplet's contribution to gradients. Reuse applies
+when the triplet count exceeds the squared reference count, reference
+embeddings are float32 or float64, autocast is disabled, and the distance is
+exactly `LpDistance`, `CosineSimilarity`, or `DotProductSimilarity`.
+Smaller calls, low-precision references, autocast, and custom distances retain
+direct per-triplet evaluation, avoiding sorting overhead and changes to
+low-precision or custom gradient accumulation. This reduces repeated distance work and
+saved pair-by-dimension tensors; triplet indices and loss values still scale
+with the number of selected triplets.
+
 **Paper settings**: FaceNet uses squared Euclidean distances between
 L2-normalized embeddings and a margin of 0.2. The default margin matches the
 paper and the [TripletMarginMiner](../miners.md#tripletmarginminer) default, but

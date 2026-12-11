@@ -32,6 +32,13 @@ is multiplied by its [miner weight](../losses.md#miner-weights). Labels are
 required, and `ref_emb` raises `ValueError`. Memory grows with the cube of the
 batch size.
 
+The implementation evaluates each positive's penalty as its negative rank mass
+divided by its total rank. This equals one minus its precision, but avoids
+subtracting a value rounded to one. Float16 and bfloat16 ranks are accumulated
+in float32, and loss terms retain the resolved similarity matrix's dtype. Small
+representable penalties therefore remain positive, including when a nonzero
+reducer decides which queries contribute to training.
+
 **Example**:
 
 ```python

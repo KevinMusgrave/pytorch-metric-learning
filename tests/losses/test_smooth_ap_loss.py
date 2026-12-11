@@ -237,18 +237,18 @@ class TestSmoothAPSmallPenalties(unittest.TestCase):
     def test_default_temperature_retains_embedding_learning_signal(self):
         for dtype in TEST_DTYPES:
             with self.subTest(dtype=dtype):
-                cosine = 0.9 if dtype == torch.float16 else 0.8
-                embeddings = torch.tensor(
-                    [
-                        [1, 0],
-                        [1, 0],
-                        [cosine, (1 - cosine**2) ** 0.5],
-                        [cosine, (1 - cosine**2) ** 0.5],
-                    ],
-                    device=TEST_DEVICE,
-                    dtype=dtype,
-                    requires_grad=True,
+                direction = (
+                    [14, 7, 3, 1, 1] if dtype == torch.float16 else [13, 9, 2, 1, 1]
                 )
+                embeddings = (
+                    torch.tensor(
+                        [[16, 0, 0, 0, 0], [16, 0, 0, 0, 0], direction, direction],
+                        device=TEST_DEVICE,
+                        dtype=dtype,
+                    )
+                    / 16
+                )
+                embeddings.requires_grad_()
                 reference = embeddings.detach().to(device="cpu", dtype=torch.float64)
                 reference.requires_grad_()
                 labels = torch.tensor([0, 0, 1, 1], device=TEST_DEVICE)

@@ -28,6 +28,10 @@ ROWS = torch.tensor(
     dtype=torch.float64,
 )
 
+SPARSE_DTYPES = list(TEST_DTYPES)
+if TEST_DEVICE.type == "cpu" and torch.bfloat16 not in SPARSE_DTYPES:
+    SPARSE_DTYPES.append(torch.bfloat16)
+
 
 def row_norms(x, p, power):
     return torch.stack([row.abs().pow(p).sum().pow(1 / p) ** power for row in x])
@@ -87,7 +91,113 @@ def test_sparse_centers_is_zero_when_each_class_merges():
     weight[1] = weight[0] * 2
     weight[3] = weight[2]
     weight[5] = weight[4] * 0.5
-    assert SparseCentersRegularizer(3, 2)(weight).item() == pytest.approx(0, abs=1e-6)
+    weight.requires_grad_()
+    loss = SparseCentersRegularizer(3, 2)(weight)
+    assert loss.item() == pytest.approx(0, abs=1e-6)
+    gradient = torch.autograd.grad(loss, weight)[0]
+    assert torch.isfinite(gradient).all()
+    torch.testing.assert_close(gradient, torch.zeros_like(gradient), rtol=0, atol=0)
+
+
+@pytest.mark.parametrize("dtype", SPARSE_DTYPES)
+@pytest.mark.parametrize("large", [False, True])
+def test_sparse_nearby_centers_keep_distances_and_gradients(dtype, large):
+    low_precision = dtype in (torch.float16, torch.bfloat16)
+    spacing = 0.01 if low_precision else 1e-4 if dtype == torch.float32 else 1e-8
+    scale = 1.0
+    if large:
+        scale = (
+            30000
+            if dtype == torch.float16
+            else 1e200
+            if dtype == torch.float64
+            else 1e20
+        )
+    weight = torch.tensor(
+        [[scale, 0], [scale, scale * spacing]],
+        dtype=dtype,
+        device=TEST_DEVICE,
+        requires_grad=True,
+    )
+    reference = weight.detach().to(device="cpu", dtype=torch.float64).requires_grad_()
+    normalized = torch.nn.functional.normalize(reference / scale, dim=1)
+    expected = torch.linalg.vector_norm(normalized[0] - normalized[1]) / 2
+    actual = SparseCentersRegularizer(1, 2).to(TEST_DEVICE)(weight)
+    assert actual.dtype == dtype
+    assert actual > 0
+    tolerance = 1e-2 if low_precision else 2e-6
+    torch.testing.assert_close(
+        actual.to(device="cpu", dtype=torch.float64), expected, rtol=tolerance, atol=0
+    )
+    gradient = torch.autograd.grad(actual, weight)[0]
+    expected_gradient = torch.autograd.grad(expected, reference)[0]
+    assert torch.isfinite(gradient).all()
+    assert gradient.abs().max() > 0
+    torch.testing.assert_close(
+        gradient.to(device="cpu", dtype=torch.float64),
+        expected_gradient,
+        rtol=tolerance,
+        atol=max(
+            2 * torch.finfo(dtype).tiny * torch.finfo(dtype).eps,
+            8 * torch.finfo(torch.float64).eps * expected_gradient.abs().max().item(),
+        ),
+    )
+
+
+@pytest.mark.parametrize("dtype", SPARSE_DTYPES)
+@pytest.mark.parametrize("case", ["zero", "zero-unit", "tiny", "tiny-unit"])
+def test_sparse_clipped_normalization_keeps_cosine_objective(dtype, case):
+    epsilon = max(1e-12, torch.finfo(dtype).tiny)
+    values = {
+        "zero": [[0, 0], [0, 0]],
+        "zero-unit": [[0, 0], [1, 0]],
+        "tiny": [[epsilon / 4, 0], [epsilon / 2, 0]],
+        "tiny-unit": [[epsilon / 4, epsilon / 4], [1, 0]],
+    }[case]
+    weight = torch.tensor(values, dtype=dtype, device=TEST_DEVICE, requires_grad=True)
+    reference = weight.detach().to(device="cpu", dtype=torch.float64).requires_grad_()
+    normalized = torch.nn.functional.normalize(reference, dim=1, eps=epsilon)
+    expected = torch.sqrt(2 - 2 * (normalized[0] @ normalized[1])) / 2
+    actual = SparseCentersRegularizer(1, 2).to(TEST_DEVICE)(weight)
+    tolerance = 2e-2 if dtype in (torch.float16, torch.bfloat16) else 2e-6
+    assert actual.dtype == dtype
+    torch.testing.assert_close(
+        actual.to(device="cpu", dtype=torch.float64), expected, rtol=tolerance, atol=0
+    )
+    torch.testing.assert_close(
+        torch.autograd.grad(actual, weight)[0].to(device="cpu", dtype=torch.float64),
+        torch.autograd.grad(expected, reference)[0],
+        rtol=tolerance,
+        atol=0,
+    )
+
+
+@pytest.mark.parametrize(
+    "dtype", [d for d in SPARSE_DTYPES if d in (torch.float16, torch.bfloat16)]
+)
+def test_sparse_nearby_centers_keep_autocast_values_and_gradients(dtype):
+    weight = torch.tensor(
+        [[1.0, 0.0], [1.0, 0.01]],
+        dtype=torch.float32,
+        device=TEST_DEVICE,
+        requires_grad=True,
+    )
+    reference = weight.detach().to(device="cpu", dtype=torch.float64).requires_grad_()
+    normalized = torch.nn.functional.normalize(reference, dim=1)
+    expected = torch.linalg.vector_norm(normalized[0] - normalized[1]) / 2
+    with torch.autocast(TEST_DEVICE.type, dtype=dtype):
+        actual = SparseCentersRegularizer(1, 2).to(TEST_DEVICE)(weight)
+    assert actual.dtype == torch.float32
+    assert actual > 0
+    torch.testing.assert_close(
+        actual.to(device="cpu", dtype=torch.float64), expected, rtol=1e-2, atol=0
+    )
+    torch.testing.assert_close(
+        torch.autograd.grad(actual, weight)[0].to(device="cpu", dtype=torch.float64),
+        torch.autograd.grad(expected, reference)[0],
+        rtol=1e-2,
+        atol=0,
+    )
 
 
 def test_sparse_centers_rejects_invalid_configuration():

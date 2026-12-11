@@ -1,5 +1,13 @@
 # Release notes
 
+## Unreleased
+
+- Avoid repeated AngularMiner normalization when dense triplets reuse the same
+  embedding rows. Sparse supplied triplets retain normalization of only their
+  selected rows, and returned tuple ordering is unchanged.
+
+## Released versions
+
 - [3.0.5](3.0.5.md)
 - [3.0.4](3.0.4.md)
 - [3.0.3](3.0.3.md)

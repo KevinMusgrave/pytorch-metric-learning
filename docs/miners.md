@@ -178,6 +178,11 @@ miners.AngularMiner(alpha=20, *, distance=None, tuples_per_anchor=None)
   `alpha` of [AngularLoss](losses/angular_loss.md#angularloss).
 
 Embeddings are L2-normalized before angles are computed, as in AngularLoss.
+Normalization is shared across triplets when this touches fewer embedding rows.
+Sparse supplied triplets continue to normalize only their selected rows, and
+candidate order is preserved.
+Angles within floating-point rounding error of `alpha` can change selection when
+the device uses a different reduction order for batched normalization.
 
 **Default distance**:
 

@@ -3,8 +3,14 @@ import unittest
 import pytest
 import torch
 
-from pytorch_metric_learning.distances import CosineSimilarity, LpDistance
+from pytorch_metric_learning.distances import (
+    CosineSimilarity,
+    DotProductSimilarity,
+    LpDistance,
+)
+from pytorch_metric_learning.losses import MultiSimilarityLoss
 from pytorch_metric_learning.miners import MultiSimilarityMiner
+from pytorch_metric_learning.types import PairIndices
 from pytorch_metric_learning.utils import _common as c_f
 
 from .. import TEST_DEVICE, TEST_DTYPES, helpers
@@ -96,6 +102,195 @@ def assert_mined_by_margin(mined, margins, dtype):
 
 
 class TestMultiSimilarityMiner(unittest.TestCase):
+    def test_large_half_scores_do_not_select_masked_candidates(self):
+        for distance in [
+            DotProductSimilarity(normalize_embeddings=False),
+            LpDistance(normalize_embeddings=False),
+        ]:
+            with self.subTest(distance=type(distance).__name__):
+                scores = (
+                    [65000, 65504, 0] if distance.is_inverted else [65504, 65000, 0]
+                )
+                matrix = torch.tensor([scores], device=TEST_DEVICE, dtype=torch.float16)
+                output = MultiSimilarityMiner(epsilon=128, distance=distance)(
+                    matrix.new_zeros(1, 2),
+                    torch.tensor([0], device=TEST_DEVICE),
+                    ref_emb=matrix.new_zeros(3, 2),
+                    ref_labels=torch.tensor([0, 1, 2], device=TEST_DEVICE),
+                    mat=matrix,
+                )
+                expected_negatives = (
+                    {(0, 1)} if distance.is_inverted else {(0, 1), (0, 2)}
+                )
+                self.assertEqual(mined_pairs(output[0], output[1]), {(0, 0)})
+                self.assertEqual(mined_pairs(output[2], output[3]), expected_negatives)
+
+    def test_empty_query_or_reference_sets(self):
+        for dtype in TEST_DTYPES:
+            for distance in [CosineSimilarity(), LpDistance()]:
+                for query_count, ref_count in [(0, 0), (0, 3), (3, 0)]:
+                    with self.subTest(
+                        dtype=dtype,
+                        distance=type(distance).__name__,
+                        shape=(query_count, ref_count),
+                    ):
+                        output = MultiSimilarityMiner(distance=distance)(
+                            torch.zeros(
+                                query_count, 2, device=TEST_DEVICE, dtype=dtype
+                            ),
+                            torch.zeros(
+                                query_count, device=TEST_DEVICE, dtype=torch.long
+                            ),
+                            ref_emb=torch.zeros(
+                                ref_count, 2, device=TEST_DEVICE, dtype=dtype
+                            ),
+                            ref_labels=torch.zeros(
+                                ref_count, device=TEST_DEVICE, dtype=torch.long
+                            ),
+                        )
+                        self.assertTrue(all(indices.numel() == 0 for indices in output))
+
+    def test_restricted_reference_candidates_keep_only_eligible_pairs(self):
+        for dtype in TEST_DTYPES:
+            for distance in [CosineSimilarity(), LpDistance()]:
+                with self.subTest(dtype=dtype, distance=type(distance).__name__):
+                    similarities = torch.tensor(
+                        [
+                            [0.9, 0.4, 0.2, 0.6, 0.1],
+                            [0.1, 0.2, 0.9, 0.3, 0.7],
+                            [0.5, 0.4, 0.9, 0.2, 0.6],
+                            [0.6, 0.5, 0.8, 0.4, 0.7],
+                        ],
+                        device=TEST_DEVICE,
+                        dtype=dtype,
+                    )
+                    matrix = similarities if distance.is_inverted else 1 - similarities
+                    queries = matrix.new_zeros(4, 2)
+                    references = matrix.new_zeros(5, 2)
+                    labels = torch.tensor([0, 1, 2, 3], device=TEST_DEVICE)
+                    ref_labels = torch.tensor([0, 0, 1, 1, 3], device=TEST_DEVICE)
+                    candidates = PairIndices(
+                        *(
+                            torch.tensor(x, device=TEST_DEVICE)
+                            for x in (
+                                [0, 0, 1, 1, 3],
+                                [0, 1, 2, 3, 4],
+                                [0, 0, 1, 1, 2],
+                                [2, 3, 0, 4, 4],
+                            )
+                        )
+                    )
+                    output = MultiSimilarityMiner(distance=distance)(
+                        queries,
+                        labels,
+                        candidates,
+                        references,
+                        ref_labels,
+                        mat=matrix,
+                    )
+                    self.assertEqual(
+                        mined_pairs(output[0], output[1]), {(0, 1), (1, 3)}
+                    )
+                    self.assertEqual(
+                        mined_pairs(output[2], output[3]), {(0, 3), (1, 4)}
+                    )
+
+    def test_loss_and_gradients_match_independent_pair_selection(self):
+        for dtype in TEST_DTYPES:
+            for distance in [CosineSimilarity(), LpDistance()]:
+                with self.subTest(dtype=dtype, distance=type(distance).__name__):
+                    queries = torch.tensor(
+                        [[1.0, 0.2], [0.3, 1.0], [-0.7, 0.4]],
+                        device=TEST_DEVICE,
+                        dtype=dtype,
+                        requires_grad=True,
+                    )
+                    references = torch.tensor(
+                        [[0.8, 0.1], [-0.4, 0.9], [0.1, -0.8], [0.7, 0.6]],
+                        device=TEST_DEVICE,
+                        dtype=dtype,
+                        requires_grad=True,
+                    )
+                    labels = torch.tensor([0, 1, 0], device=TEST_DEVICE)
+                    ref_labels = torch.tensor([0, 1, 0, 1], device=TEST_DEVICE)
+                    scores = distance(
+                        queries.detach().to(device="cpu", dtype=torch.float64),
+                        references.detach().to(device="cpu", dtype=torch.float64),
+                    )
+                    expected_pos, expected_neg = [], []
+                    epsilon = 0.2
+                    for anchor in range(len(queries)):
+                        positives = [
+                            i
+                            for i in range(len(references))
+                            if labels[anchor] == ref_labels[i]
+                        ]
+                        negatives = [
+                            i
+                            for i in range(len(references))
+                            if labels[anchor] != ref_labels[i]
+                        ]
+                        positive_scores = [scores[anchor, i].item() for i in positives]
+                        negative_scores = [scores[anchor, i].item() for i in negatives]
+                        if distance.is_inverted:
+                            expected_pos.extend(
+                                (anchor, i)
+                                for i in positives
+                                if scores[anchor, i] < max(negative_scores) + epsilon
+                            )
+                            expected_neg.extend(
+                                (anchor, i)
+                                for i in negatives
+                                if scores[anchor, i] > min(positive_scores) - epsilon
+                            )
+                        else:
+                            expected_pos.extend(
+                                (anchor, i)
+                                for i in positives
+                                if scores[anchor, i] > min(negative_scores) - epsilon
+                            )
+                            expected_neg.extend(
+                                (anchor, i)
+                                for i in negatives
+                                if scores[anchor, i] < max(positive_scores) + epsilon
+                            )
+                    expected = PairIndices(
+                        *(
+                            torch.tensor(x, device=TEST_DEVICE).flip(0)
+                            for x in (
+                                [a for a, _ in expected_pos],
+                                [p for _, p in expected_pos],
+                                [a for a, _ in expected_neg],
+                                [n for _, n in expected_neg],
+                            )
+                        )
+                    )
+                    actual = MultiSimilarityMiner(epsilon, distance=distance)(
+                        queries, labels, ref_emb=references, ref_labels=ref_labels
+                    )
+                    self.assertEqual(
+                        mined_pairs(actual[0], actual[1]), set(expected_pos)
+                    )
+                    self.assertEqual(
+                        mined_pairs(actual[2], actual[3]), set(expected_neg)
+                    )
+                    loss = MultiSimilarityLoss(distance=distance)
+                    actual_loss = loss(queries, labels, actual, references, ref_labels)
+                    expected_loss = loss(
+                        queries, labels, expected, references, ref_labels
+                    )
+                    actual_grad = torch.autograd.grad(
+                        actual_loss, (queries, references)
+                    )
+                    expected_grad = torch.autograd.grad(
+                        expected_loss, (queries, references)
+                    )
+                    torch.testing.assert_close(actual_loss, expected_loss)
+                    for actual_value, expected_value in zip(
+                        actual_grad, expected_grad, strict=True
+                    ):
+                        torch.testing.assert_close(actual_value, expected_value)
+
     def test_reported_similarities_select_only_valid_pairs(self):
         mat = torch.tensor(REPORTED_SIMILARITIES, device=TEST_DEVICE)
         labels = torch.tensor(REPORTED_LABELS, device=TEST_DEVICE)

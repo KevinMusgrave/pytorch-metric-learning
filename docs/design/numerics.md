@@ -202,6 +202,15 @@ only anchors address query weights.
 
 ## Numerical choices
 
+Multi-similarity mining needs only the hardest positive and negative per anchor.
+Masked row extrema avoid sorting both complete candidate matrices, reducing
+selection work from `O(N M log M)` to `O(N M)` and avoiding the two sorted-index
+matrices. Explicit candidate masks keep sentinel positions out of the output;
+infinite extrema give anchors missing either candidate type no result. The
+pair eligibility comparisons are unchanged. Returned pairs use anchor/reference
+index order, so a fixed random seed can produce a different capped subset because
+sampling follows the new candidate order.
+
 Objectives over softmax probabilities are computed in log space. NCA and
 ProxyNCA take the difference of two masked log-sum-exp values; masking with the
 dtype's finite minimum keeps gradients finite for rows without positives, which

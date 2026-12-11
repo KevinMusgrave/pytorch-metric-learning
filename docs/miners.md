@@ -423,6 +423,14 @@ Draws within each occupied bin are
 uniform with replacement, so a bin with fewer pairs than requested contributes
 duplicates, and empty bins contribute nothing.
 
+Candidates are grouped by bin and sampled by integer position, keeping auxiliary
+storage proportional to the candidate and output counts. Bins are returned in
+ascending order. The draws remain uniform with replacement, but the same random
+seed can select different pairs than the former dense multinomial implementation.
+The occupied-bin counts are copied to the host once per positive or negative
+candidate set, and each bin makes a device random draw; accelerator performance
+depends on the number of occupied bins.
+
 **Default distance**:
 
 - [`LpDistance(normalize_embeddings=True, p=2, power=1)`](distances.md#lpdistance)

@@ -1,5 +1,14 @@
 # Release notes
 
+## Unreleased
+
+- Bound UniformHistogramMiner sampling storage by candidate and output counts
+  instead of allocating a matrix of occupied bins by candidates. Sampling remains
+  uniform with replacement and keeps ascending bin order; individual pairs for
+  a fixed random seed can differ from the former implementation.
+
+## Released versions
+
 - [3.0.5](3.0.5.md)
 - [3.0.4](3.0.4.md)
 - [3.0.3](3.0.3.md)

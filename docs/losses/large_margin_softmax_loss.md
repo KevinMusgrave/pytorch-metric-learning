@@ -34,13 +34,17 @@ the logits with $\cos\theta_j$ in place of $\psi$; see
 [classification logits](../losses.md#classification-logits). This loss derives
 from [BaseProxyLoss](base_proxy_loss.md).
 
-For float16 and bfloat16 inputs, embedding and weight norms and magnitude
-scaling use float32, including the final `scale` multiplication. The completed
-logits keep their usual result dtype and autocast promotion. This preserves
+For float16 and bfloat16 cosine values, the training angular margin, magnitude
+scaling, cross-entropy, and reduction use float32. This preserves small
+positive losses and their target-center gradients. Float32 and float64 retain
+their precision.
+
+`get_logits` computes embedding and weight norms and magnitude scaling in
+float32 for low-precision inputs, including the final `scale` multiplication,
+then returns the usual result dtype and autocast promotion. This preserves
 representable scaled logits when an intermediate norm or product would
-overflow or underflow in float16. Float64 inputs retain float64. The final
-logits still follow their result dtype's range, while cosine and angular-margin
-calculations retain their existing precision.
+overflow or underflow in float16. These public logits still follow their
+result dtype's range. Cosine computation keeps its existing precision.
 
 **Example**:
 

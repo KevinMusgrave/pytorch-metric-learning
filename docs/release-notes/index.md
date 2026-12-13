@@ -1,5 +1,13 @@
 # Release notes
 
+## Unreleased
+
+- Preserve small positive losses and target-center gradients in float16 and
+  bfloat16 cosine-margin softmax losses by keeping training margins, scaled
+  logits, cross-entropy, and reduction in float32.
+
+## Released versions
+
 - [3.0.5](3.0.5.md)
 - [3.0.4](3.0.4.md)
 - [3.0.3](3.0.3.md)

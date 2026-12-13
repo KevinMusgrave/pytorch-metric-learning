@@ -44,6 +44,12 @@ and examples independently for each batch, with replacement across batches, so
 its iterators are not epochs. A class with fewer members than requested is
 sampled with replacement within its batch.
 
+Fixed-pair, fixed-triplet, and hierarchical sampling draw one member directly
+and draw two distinct members from large classes without permuting the entire
+class. Member choices remain uniform, with replacement only when the class is
+too small. Seeded runs remain reproducible within this implementation, but
+their exact sequences differ from earlier versions.
+
 ## MPerClassSampler
 
 Yields batches of `batch_size // m` different classes with `m` indices per
@@ -203,6 +209,12 @@ Negative class pairs are drawn uniformly without constructing a permutation of
 every class for each pair. The generator still controls all sampling, but the
 exact seeded sequence differs from the earlier permutation-based algorithm.
 
+For classes with 10,000 members, a CPU construction benchmark of 1,000 pairs
+reduced the median time from 140.29 ms to 38.44 ms by avoiding member
+permutations. See the [raw measurements](benchmarks/sampler-small-member-draws-cpu.json)
+for the environment, small-class controls, and operation counts. This measures
+sampler construction, not training throughput.
+
 The pairs are drawn once, in `sampler.fixed_set_of_pairs`, a `(num_pairs, 2)`
 index tensor. Each iterator yields them in a new random order. Each batch is a
 list `[first_0, second_0, first_1, second_1, ...]`, so a pair is never split, and
@@ -262,6 +274,11 @@ anchor equal to its positive. Construction raises `ValueError` when
 The two classes are drawn uniformly without constructing a full class
 permutation for every triplet. The generator still controls all sampling, but
 the exact seeded sequence differs from the earlier permutation-based algorithm.
+
+For classes with 10,000 members, the same
+[CPU benchmark](benchmarks/sampler-small-member-draws-cpu.json) reduced
+construction of 1,000 triplets from 142.12 ms to 36.55 ms. It removes
+20 million permuted member indices from that construction.
 
 The triplets are drawn once, when the sampler is created; each iterator yields
 them in a new random order as consecutive `(anchor, positive, negative)` index

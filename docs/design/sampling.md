@@ -46,6 +46,23 @@ materializing all class-pair choices at once. Member selection and tuple
 ordering keep their existing rules; the random stream is reproducible with the
 new algorithm but is not the same stream as the prior implementation.
 
+Member selection has a separate cost from class selection. Selecting one or
+two members from a class of size M previously constructed an M-element
+permutation for every draw. A single member now uses one uniform integer draw.
+For two members from classes of at least 1024, two integer draws use the same
+exclusion mapping as class-pair selection, so each ordered pair has probability
+1 / (M * (M - 1)). Smaller two-member draws retain the permutation because its
+lower operator overhead wins for small classes; draws of more than two members
+and replacement behavior are unchanged. The common helper also serves
+hierarchical sampling, without changing its batch or class balance rules.
+
+The [construction measurements](../benchmarks/sampler-small-member-draws-cpu.json)
+include label grouping, small-class controls, and separate counts of permutation
+work. At 10,000 members per class, constructing 1,000 fixed pairs and triplets
+uses no member permutations instead of 15 million and 20 million permuted
+indices, respectively. Seeded sequences change, while equal seeds still replay
+the complete construction and iteration.
+
 Mining-weighted sampling belongs to the executable recipe in
 `docs/recipes/mining_weights.py`: callers compute embeddings, the numerical
 tuple utility derives weights, and PyTorch's WeightedRandomSampler draws

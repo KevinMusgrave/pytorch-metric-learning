@@ -1,5 +1,13 @@
 # Release notes
 
+## Unreleased
+
+- Avoid full class-member permutations for one-member draws and large-class
+  two-member draws in fixed-pair, fixed-triplet, and hierarchical sampling.
+  Choices remain uniform; exact seeded sequences change.
+
+## Released versions
+
 - [3.0.5](3.0.5.md)
 - [3.0.4](3.0.4.md)
 - [3.0.3](3.0.3.md)

@@ -44,9 +44,35 @@ class FastAPLoss(BaseMetricLossFunction):
         mid_points = torch.linspace(
             0.0, histogram_max, steps=self.num_edges, device=device, dtype=dtype
         ).view(-1, 1, 1)
-        pulse = torch.relu(1 - torch.abs(dist_mat - mid_points) / histogram_delta)
-        pos_hist = torch.t(torch.sum(pulse * I_pos, dim=2))
-        neg_hist = torch.t(torch.sum(pulse * I_neg, dim=2))
+        precision = torch.finfo(dtype)
+        if (
+            self.num_bins < 32
+            or self.num_bins * precision.eps > 0.125
+            or histogram_delta < precision.tiny
+        ):
+            pulse = torch.relu(1 - torch.abs(dist_mat - mid_points) / histogram_delta)
+            pos_hist = torch.t(torch.sum(pulse * I_pos, dim=2))
+            neg_hist = torch.t(torch.sum(pulse * I_neg, dim=2))
+        else:
+            centers = mid_points.flatten()
+            right = torch.searchsorted(centers, dist_mat.contiguous())
+            pos_hist = dist_mat.new_zeros(len(labels), self.num_edges)
+            neg_hist = torch.zeros_like(pos_hist)
+            for offset in (-2, -1, 0, 1):
+                index = right + offset
+                valid = (index >= 0) & (index < self.num_edges)
+                index = index.clamp(0, self.num_bins)
+                pulse = torch.relu(
+                    1 - torch.abs(dist_mat - centers[index]) / histogram_delta
+                )
+                pulse = pulse * valid
+                pos_hist.scatter_add_(1, index, pulse * I_pos)
+                neg_hist.scatter_add_(1, index, pulse * I_neg)
+            nan_rows = dist_mat.new_zeros(len(labels), 1).masked_fill(
+                dist_mat.isnan().any(dim=1, keepdim=True), float("nan")
+            )
+            pos_hist = pos_hist + nan_rows
+            neg_hist = neg_hist + nan_rows
 
         total_pos_hist = torch.cumsum(pos_hist, dim=1)
         total_hist = torch.cumsum(pos_hist + neg_hist, dim=1)

@@ -3,7 +3,7 @@ from functools import partial
 
 import torch
 
-from pytorch_metric_learning.distances import CosineSimilarity
+from pytorch_metric_learning.distances import CosineSimilarity, DotProductSimilarity
 from pytorch_metric_learning.losses import TripletMarginLoss
 from pytorch_metric_learning.miners import TripletMarginMiner
 from pytorch_metric_learning.reducers import MeanReducer
@@ -196,6 +196,233 @@ class TestTripletMarginLoss(unittest.TestCase):
                     [embeddings, reference_embeddings],
                     dtype,
                 )
+
+
+class TestDenseTripletSwap(unittest.TestCase):
+    def test_values_and_gradients_with_dense_triplets(self):
+        torch.manual_seed(37)
+        embeddings = torch.randn(12, 8)[:, ::2]
+        references = torch.randn(16, 8)[:, ::2]
+        labels = torch.arange(12, device=TEST_DEVICE) // 4
+        ref_labels = torch.arange(16, device=TEST_DEVICE) % 3
+        for dtype in TEST_DTYPES:
+            for smooth in (False, True):
+                loss_func = TripletMarginLoss(swap=True, smooth_loss=smooth)
+                options = {"margin": 0.2, "swap": True, "smooth": smooth}
+                for separate in (False, True):
+                    with self.subTest(dtype=dtype, smooth=smooth, separate=separate):
+                        if separate:
+                            helpers.assert_matches_float64(
+                                lambda x, r, objective=loss_func: objective(
+                                    x, labels, ref_emb=r, ref_labels=ref_labels
+                                ),
+                                lambda x, r, settings=options: triplet_reference(
+                                    x, labels, ref=r, ref_labels=ref_labels, **settings
+                                ),
+                                [embeddings, references],
+                                dtype,
+                            )
+                        else:
+                            helpers.assert_matches_float64(
+                                partial(loss_func, labels=labels),
+                                partial(triplet_reference, labels=labels, **options),
+                                [embeddings],
+                                dtype,
+                            )
+
+    def test_repeated_mined_pairs_keep_weights_and_distance_gradients(self):
+        torch.manual_seed(38)
+        distance = _ScaledCosine().to(TEST_DEVICE, torch.float64)
+        loss_func = TripletMarginLoss(
+            swap=True, smooth_loss=True, distance=distance, reducer=MeanReducer()
+        )
+        embeddings = torch.randn(
+            8, 5, device=TEST_DEVICE, dtype=torch.float64, requires_grad=True
+        )
+        references = torch.randn(
+            6, 5, device=TEST_DEVICE, dtype=torch.float64, requires_grad=True
+        )
+        positions = torch.arange(75, device=TEST_DEVICE, dtype=torch.int32)
+        triplets = (positions % 8, positions % 6, (positions + 1) % 6)
+        actual = loss_func(embeddings, indices_tuple=triplets, ref_emb=references)
+        actual.backward()
+
+        exact = embeddings.detach().clone().requires_grad_()
+        exact_ref = references.detach().clone().requires_grad_()
+        scale = distance.scale.detach().clone().requires_grad_()
+        query = torch.nn.functional.normalize(exact, dim=1)
+        reference = torch.nn.functional.normalize(exact_ref, dim=1)
+        terms = []
+        for a, p, n in zip(*[x.tolist() for x in triplets], strict=True):
+            ap = torch.dot(query[a], reference[p]) * scale
+            an = torch.dot(query[a], reference[n]) * scale
+            pn = torch.dot(reference[p], reference[n]) * scale
+            terms.append(torch.nn.functional.softplus(torch.maximum(an, pn) - ap + 0.2))
+        expected = torch.stack(terms).mean()
+        expected.backward()
+        torch.testing.assert_close(actual, expected)
+        for left, right in (
+            (embeddings, exact),
+            (references, exact_ref),
+            (distance.scale, scale),
+        ):
+            torch.testing.assert_close(left.grad, right.grad)
+
+    def test_dense_swap_does_not_retain_triplet_by_dimension_buffers(self):
+        torch.manual_seed(39)
+        embeddings = torch.randn(32, 16, device=TEST_DEVICE, requires_grad=True)
+        labels = torch.arange(32, device=TEST_DEVICE) // 8
+        saved_sizes = []
+
+        def pack(tensor):
+            if tensor.is_floating_point():
+                saved_sizes.append(tensor.numel())
+            return tensor
+
+        with torch.autograd.graph.saved_tensors_hooks(pack, lambda x: x):
+            loss = TripletMarginLoss(swap=True)(embeddings, labels)
+            loss.backward()
+        self.assertTrue(torch.isfinite(loss))
+        self.assertTrue(torch.isfinite(embeddings.grad).all())
+        self.assertLessEqual(
+            max(saved_sizes), len(embeddings) ** 2 * embeddings.shape[1]
+        )
+
+    def test_dense_similarity_values_and_gradients(self):
+        torch.manual_seed(40)
+        triplets = (
+            torch.arange(75, device=TEST_DEVICE, dtype=torch.int32) % 8,
+            torch.arange(75, device=TEST_DEVICE, dtype=torch.int32) % 6,
+            (torch.arange(75, device=TEST_DEVICE, dtype=torch.int32) + 1) % 6,
+        )
+        for distance in (
+            CosineSimilarity(),
+            DotProductSimilarity(),
+            DotProductSimilarity(normalize_embeddings=True, power=2),
+        ):
+            for dtype in (torch.float32, torch.float64):
+                with self.subTest(distance=distance, dtype=dtype):
+                    embeddings = torch.randn(8, 5)
+                    references = torch.randn(6, 5)
+                    loss_func = TripletMarginLoss(
+                        swap=True,
+                        smooth_loss=True,
+                        distance=distance,
+                        reducer=MeanReducer(),
+                    )
+
+                    def expected(query, reference, distance=distance):
+                        if distance.normalize_embeddings:
+                            query = torch.nn.functional.normalize(query, dim=1)
+                            reference = torch.nn.functional.normalize(reference, dim=1)
+                        terms = []
+                        for a, p, n in zip(
+                            *[x.tolist() for x in triplets], strict=True
+                        ):
+                            ap = torch.dot(query[a], reference[p]) ** distance.power
+                            an = torch.dot(query[a], reference[n]) ** distance.power
+                            pn = torch.dot(reference[p], reference[n]) ** distance.power
+                            terms.append(
+                                torch.nn.functional.softplus(
+                                    torch.maximum(an, pn) - ap + 0.2
+                                )
+                            )
+                        return torch.stack(terms).mean()
+
+                    helpers.assert_matches_float64(
+                        lambda x, r, objective=loss_func: objective(
+                            x, indices_tuple=triplets, ref_emb=r
+                        ),
+                        expected,
+                        [embeddings, references],
+                        dtype,
+                    )
+
+    def test_custom_low_precision_distance_preserves_repeated_swap_gradients(self):
+        triplets = (
+            torch.zeros(4096, dtype=torch.long),
+            torch.zeros(4096, dtype=torch.long),
+            torch.ones(4096, dtype=torch.long),
+        )
+        for autocast in (False, True):
+            with self.subTest(autocast=autocast):
+                embeddings = torch.tensor([[1.0, 0.0]], requires_grad=True)
+                references = torch.tensor(
+                    [[0.0, 1.0], [0.1, 0.995]], requires_grad=True
+                )
+                distance = _ProjectedCosine(
+                    torch.float32 if autocast else torch.bfloat16
+                )
+                loss_func = TripletMarginLoss(
+                    swap=True,
+                    smooth_loss=True,
+                    distance=distance,
+                    reducer=MeanReducer(),
+                )
+                with torch.autocast("cpu", dtype=torch.bfloat16, enabled=autocast):
+                    actual = loss_func(
+                        embeddings, indices_tuple=triplets, ref_emb=references
+                    )
+                actual.backward()
+
+                exact = embeddings.detach().double().requires_grad_()
+                exact_ref = references.detach().double().requires_grad_()
+                weight = torch.eye(2, dtype=torch.float64, requires_grad=True)
+
+                def unit_projection(value, weight=weight):
+                    projected = value @ weight.T
+                    return projected / torch.sqrt(
+                        (projected**2).sum(dim=1, keepdim=True)
+                    )
+
+                query = unit_projection(exact)[0]
+                positive, negative = unit_projection(exact_ref)
+                expected = torch.nn.functional.softplus(
+                    torch.maximum(query @ negative, positive @ negative)
+                    - query @ positive
+                    + 0.2
+                )
+                expected.backward()
+                torch.testing.assert_close(
+                    actual.double(), expected, rtol=0.03, atol=5e-4
+                )
+                for value, reference in (
+                    (references.grad[1], exact_ref.grad[1]),
+                    (distance.projection.weight.grad[0, 0], weight.grad[0, 0]),
+                ):
+                    torch.testing.assert_close(
+                        value.double(), reference, rtol=0.03, atol=5e-4
+                    )
+
+
+class _ScaledCosine(CosineSimilarity):
+    def __init__(self):
+        super().__init__()
+        self.scale = torch.nn.Parameter(torch.tensor(1.25))
+
+    def compute_mat(self, query, reference):
+        return super().compute_mat(query, reference) * self.scale
+
+    def pairwise_distance(self, query, reference):
+        return super().pairwise_distance(query, reference) * self.scale
+
+
+class _ProjectedCosine(CosineSimilarity):
+    def __init__(self, dtype):
+        super().__init__()
+        self.projection = torch.nn.Linear(2, 2, bias=False, dtype=dtype)
+        with torch.no_grad():
+            self.projection.weight.copy_(torch.eye(2))
+
+    def project(self, value):
+        value = self.projection(value.to(self.projection.weight.dtype))
+        return torch.nn.functional.normalize(value, dim=1)
+
+    def compute_mat(self, query, reference):
+        return self.project(query) @ self.project(reference).T
+
+    def pairwise_distance(self, query, reference):
+        return (self.project(query) * self.project(reference)).sum(dim=1)
 
 
 def triplet_reference(

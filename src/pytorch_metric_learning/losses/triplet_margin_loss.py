@@ -3,6 +3,7 @@ from typing import Unpack
 import torch
 from torch import Tensor
 
+from ..distances import CosineSimilarity, DotProductSimilarity, LpDistance
 from ..reducers import AvgNonZeroReducer, BaseReducer
 from ..types import IndicesTuple, LossDict, LossOptions, TripletsPerAnchor
 from ..utils import _common, indexing
@@ -55,9 +56,25 @@ class TripletMarginLoss(BaseMetricLossFunction):
             reference, _ = _common.resolve_reference(
                 embeddings, labels, ref_emb, ref_labels
             )
-            pn_dists = self.distance.pairwise(
-                reference[positive_idx], reference[negative_idx]
-            )
+            if (
+                len(positive_idx) > len(reference) ** 2
+                and type(self.distance)
+                in (LpDistance, CosineSimilarity, DotProductSimilarity)
+                and reference.dtype in (torch.float32, torch.float64)
+                and not torch.is_autocast_enabled(reference.device.type)
+            ):
+                codes, inverse = torch.unique(
+                    positive_idx.long() * len(reference) + negative_idx,
+                    return_inverse=True,
+                )
+                pn_dists = self.distance.pairwise(
+                    reference[codes // len(reference)],
+                    reference[codes % len(reference)],
+                )[inverse]
+            else:
+                pn_dists = self.distance.pairwise(
+                    reference[positive_idx], reference[negative_idx]
+                )
             closest = torch.maximum if self.distance.is_inverted else torch.minimum
             an_dists = closest(an_dists, pn_dists)
         violation = self.distance.margin(ap_dists, an_dists) + self.margin

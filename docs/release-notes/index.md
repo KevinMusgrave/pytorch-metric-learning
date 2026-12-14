@@ -2,8 +2,13 @@
 
 ## Unreleased
 
-- `HistogramLoss` constructs its positive and negative pair sets without enumerating
-  all triplets, reducing index memory and computation while preserving the loss and
-  gradients, including mined candidates and singleton classes.
+Version 2 releases are listed on
+[GitHub releases](https://github.com/KevinMusgrave/pytorch-metric-learning/releases),
+and the [version 2 documentation](https://kevinmusgrave.github.io/pytorch-metric-learning/v2/)
+remains available.
 
-## Released versions
+## Unreleased sampler fixes
+
+- `HierarchicalSampler` preserves distinct large integer IDs in Python label
+  rows. Rounding the IDs could previously shorten batches or eliminate all
+  batches when two super classes collapsed into one.

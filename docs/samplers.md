@@ -139,8 +139,9 @@ samplers.HierarchicalSampler(
 
 **Parameters**:
 
-- **labels**: A two-dimensional array of integer labels with one row per dataset
-  item and one column per hierarchy level.
+- **labels**: A two-dimensional array or sequence of integer labels with one row
+  per dataset item and one column per hierarchy level. Python integer IDs remain
+  distinct even when a row mixes small integers with unsigned 64-bit IDs.
 - **batch_size**: The number of indices per batch. It must be positive and a
   multiple of `super_classes_per_batch`, and `batch_size // super_classes_per_batch`
   must be a multiple of `samples_per_class`; otherwise construction raises

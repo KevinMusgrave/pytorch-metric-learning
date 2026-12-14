@@ -1,5 +1,13 @@
 # Release notes
 
+## Unreleased
+
+- Preserve SupCon and MultiSupCon values and gradients at large common score
+  offsets and small temperatures. Normalize eligible pairs before temperature
+  division, and keep masked or zero-weight terms out of invalid arithmetic.
+
+## Releases
+
 - [3.0.5](3.0.5.md)
 - [3.0.4](3.0.4.md)
 - [3.0.3](3.0.3.md)

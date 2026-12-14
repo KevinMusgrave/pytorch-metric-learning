@@ -24,6 +24,13 @@ positives. The default reducer averages over the anchors with a positive loss
 instead of summing as the paper does. With a distance where smaller means
 closer, the logits are negated distances.
 
+Log probabilities remove an offset from the eligible pairs before dividing by
+temperature. This preserves small log probabilities beside large common scores
+and avoids overflowing the temperature division when the centered scores are
+representable. Excluded pairs do not affect the offset. Float16 and bfloat16
+normalization and reduction run in float32. Keeping loss terms in that precision
+prevents overflow before averaging and preserves the reducer's eligibility decisions.
+
 **Paper settings**: The paper sums the per-anchor losses; the default reducer
 averages the positive ones. Pass `reducer=reducers.SumReducer()` for the
 paper's sum. The default `temperature=0.1` is the paper's.

@@ -283,6 +283,7 @@ class TestDenseTripletSwap(unittest.TestCase):
             loss = TripletMarginLoss(swap=True)(embeddings, labels)
             loss.backward()
         self.assertTrue(torch.isfinite(loss))
+        assert embeddings.grad is not None
         self.assertTrue(torch.isfinite(embeddings.grad).all())
         self.assertLessEqual(
             max(saved_sizes), len(embeddings) ** 2 * embeddings.shape[1]
@@ -386,6 +387,10 @@ class TestDenseTripletSwap(unittest.TestCase):
                 torch.testing.assert_close(
                     actual.double(), expected, rtol=0.03, atol=5e-4
                 )
+                assert references.grad is not None
+                assert exact_ref.grad is not None
+                assert distance.projection.weight.grad is not None
+                assert weight.grad is not None
                 for value, reference in (
                     (references.grad[1], exact_ref.grad[1]),
                     (distance.projection.weight.grad[0, 0], weight.grad[0, 0]),
@@ -400,11 +405,11 @@ class _ScaledCosine(CosineSimilarity):
         super().__init__()
         self.scale = torch.nn.Parameter(torch.tensor(1.25))
 
-    def compute_mat(self, query, reference):
-        return super().compute_mat(query, reference) * self.scale
+    def compute_mat(self, query_emb, ref_emb):
+        return super().compute_mat(query_emb, ref_emb) * self.scale
 
-    def pairwise_distance(self, query, reference):
-        return super().pairwise_distance(query, reference) * self.scale
+    def pairwise_distance(self, query_emb, ref_emb):
+        return super().pairwise_distance(query_emb, ref_emb) * self.scale
 
 
 class _ProjectedCosine(CosineSimilarity):
@@ -418,11 +423,11 @@ class _ProjectedCosine(CosineSimilarity):
         value = self.projection(value.to(self.projection.weight.dtype))
         return torch.nn.functional.normalize(value, dim=1)
 
-    def compute_mat(self, query, reference):
-        return self.project(query) @ self.project(reference).T
+    def compute_mat(self, query_emb, ref_emb):
+        return self.project(query_emb) @ self.project(ref_emb).T
 
-    def pairwise_distance(self, query, reference):
-        return (self.project(query) * self.project(reference)).sum(dim=1)
+    def pairwise_distance(self, query_emb, ref_emb):
+        return (self.project(query_emb) * self.project(ref_emb)).sum(dim=1)
 
 
 def triplet_reference(

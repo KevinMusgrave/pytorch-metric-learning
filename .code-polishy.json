@@ -813,23 +813,6 @@
         "expires": "2027-01-03"
       },
       {
-        "id": "ghsa-xmj3-9gf7-h52w",
-        "ecosystem": "pypi",
-        "advisory": "GHSA-xmj3-9gf7-h52w",
-        "package": "setuptools",
-        "affectedVersion": "84.0.0",
-        "scope": "uv.lock",
-        "severity": "low",
-        "status": "not-affected",
-        "basis": "unreachable",
-        "reason": "Builds use build_meta; uv installs wheels. No setup_requires or install_as_egg path consumes namespace_packages.txt. See docs/security/dependency-assessments.md#retained-aged-dependencies.",
-        "impact": "The advisory-specific vulnerable API is not reached by the supported build, test, or library execution paths. Reassess before enabling the affected feature.",
-        "evidence": "https://osv.dev/vulnerability/GHSA-xmj3-9gf7-h52w",
-        "owner": "Claude",
-        "reviewed": "2026-10-29",
-        "expires": "2027-01-27"
-      },
-      {
         "id": "ghsa-567q-5qvw-pf92",
         "ecosystem": "pypi",
         "advisory": "GHSA-567q-5qvw-pf92",

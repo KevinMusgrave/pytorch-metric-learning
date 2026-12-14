@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools==84.0.0"]
+requires = ["setuptools==84.1.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -51,7 +51,7 @@ dev = [
     "pytest==9.1.1",
     "ruff==0.16.0",
     "scikit-learn==1.9.1",
-    "setuptools==84.0.0",
+    "setuptools==84.1.0",
     "torch==2.14.0",
     "tqdm==4.67.1",
     "ty==0.0.65",
@@ -88,4 +88,5 @@ exclude-newer = "2026-09-26T00:00:00Z"
 
 [tool.uv.exclude-newer-package]
 certifi = "2026-10-19T00:00:00Z"
+setuptools = "2026-10-20T00:00:00Z"
 uv = "2026-10-26T00:00:00Z"

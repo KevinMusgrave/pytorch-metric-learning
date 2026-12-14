@@ -5,6 +5,27 @@ and Claude (2026-10-29 re-review).
 Scope: the exact versions in `uv.lock`.
 These assessments do not authorize publication or establish CUDA acceptance.
 
+## Build backend update (2026-12-14)
+
+The build and development pins now use `setuptools==84.1.0`, the first fixed
+release for [GHSA-xmj3-9gf7-h52w](https://github.com/pypa/setuptools/security/advisories/GHSA-xmj3-9gf7-h52w).
+Its [PyPI wheel](https://pypi.org/pypi/setuptools/84.1.0/json) was published on
+2026-10-19, beyond the 30-day admission window. The exact 84.0.0 assessment
+below is historical; its active policy entry has been removed.
+
+Codex reviewed the [official source comparison](https://github.com/pypa/setuptools/compare/v84.0.0...v84.1.0).
+The runtime changes validate namespace package names and contain archive
+extraction paths, with no new runtime dependencies or installation hooks.
+The affected legacy `Wheel.install_as_egg` path remains unused: this repository
+builds with `setuptools.build_meta` and installs dependency wheels through uv.
+Adopting the aged fix removes the obsolete assessment without a release-age
+exception. Only setuptools receives a later resolution cutoff; the other
+dependency versions and their admission cutoff remain unchanged.
+
+The 41 filelock findings remain covered by the exact non-exposure assessments
+below. Review the common fixed release, 4.3.0, from 2026-12-22; the earliest
+current assessment expiry is 2027-01-03. No reachable vulnerability is accepted.
+
 ## Filelock reassessment (2026-12-14)
 
 Codex reviewed the 27 newly reported advisories for the unchanged

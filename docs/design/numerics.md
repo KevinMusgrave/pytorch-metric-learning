@@ -846,7 +846,7 @@ label overlaps and log probabilities. Choosing solely from the embeddings cast
 a double matrix to float32; with scores near 1e8, ordinary subunit differences
 disappeared and a nonzero loss became zero with zero matrix gradients. The working
 dtype now promotes the embeddings and resolved matrix together before widening
-low-precision arithmetic. The output still follows the matrix dtype. Independent
+low-precision arithmetic. Loss terms retain at least float32 through reduction; float64 matrices stay float64. Independent
 row-wise log-softmax references cover square and rectangular matrices, distance
 and similarity orientation, restricted pairs, and fractional Jaccard weights.
 
@@ -1054,6 +1054,57 @@ normalizes its inputs. It normalizes weights explicitly only when that distance
 leaves inputs unnormalized. This removes a duplicate reduction and applies the
 documented epsilon once, including weights whose norms are below epsilon.
 
+## Supervised contrastive log probabilities
+
+SupCon and MultiSupCon share a masked log-softmax over each anchor's eligible
+pairs. Subtracting an uncentered log partition from large scores loses both the
+log probability and its gradient: three equal float32 scores of 1e8 must give
+log(3), not zero. Choose a detached offset from eligible scores before temperature
+division, so excluded self-comparisons or mined-out references cannot move the
+normalization outside the useful precision range. Removing an offset after
+division would still allow finite scores to overflow at small temperatures.
+
+The temperature sign selects the offset direction, and `shifted_division`
+preserves representable spans between opposite finite extremes. Low-precision
+arithmetic widens before normalization and remains wide through reduction.
+Returning terms to float16 would turn a finite 100000 term into infinity before
+a batch mean or later weighting could use it. Empty reference axes and fully masked
+rows avoid an all-negative-infinity softmax. Positive averaging masks unused
+log probabilities before arithmetic; MultiSupCon also masks zero Jaccard weights
+before multiplication while retaining their positive-count contribution.
+Closed-form equal-score values and gradients, float64 cosine references, and
+restricted-pair reference calculations verify the public loss entry points,
+including separate reference embeddings and unused rows.
+
+## Angular miner normalization reuse
+
+Angular mining previously normalized every gathered anchor, positive, and
+negative separately, repeating row normalization for every triplet. When the
+three triplet columns contain more rows than the query and reference batches
+together, normalize each source batch once before gathering. A shared query and
+reference tensor reuses one normalization. Otherwise, keep per-triplet
+normalization so sparse candidate lists do not scan unused embedding rows. The
+choice uses tensor lengths without inspecting device values; the angle formula,
+input-specific normalization epsilon, and candidate ordering are unchanged.
+
+Normalize contiguous source rows to preserve the reduction layout of the former
+gathered rows, including transposed inputs. Batching normalization can still
+change floating-point reduction association on devices whose reduction kernel
+depends on the batch shape. Angles within rounding error of `alpha` can therefore
+cross the strict threshold; bitwise equality across devices is not guaranteed.
+
+## SmoothAP small penalties
+
+The positive rank and total rank become nearly equal when few negatives outrank
+a positive. Computing `1 - AP` after division can therefore round a representable
+penalty to zero. The equivalent negative-rank mass divided by total rank avoids
+that cancellation. Rank arithmetic uses float32 for float16 and bfloat16 scores,
+and loss terms stay wide through reduction. Narrowing first can underflow a
+positive penalty and remove its representable gradient when a nonzero reducer
+selects queries. Independent float64 precision
+formulas cover caller-owned matrices and normalized embeddings at the default
+temperature, together with empty queries, missing positives, and no negatives.
+
 ## Sparse center distances
 
 For unit-length centers, `sqrt(2 - 2*cosine)` equals their Euclidean distance.
@@ -1074,3 +1125,14 @@ cover nearby and merged centers, large scales, zero/tiny rows, and autocast.
 The vector-distance identity applies only to the built-in cosine distance. A
 custom cosine subclass can change its values, so its returned similarities
 continue to define the regularizer and its gradients.
+
+## Repeated triplet swap distances
+
+Dense triplet sets reuse the same positive-negative pairs. For built-in Lp,
+cosine, and dot-product distances in float32 or float64, evaluate each distinct
+pair once and gather its value for every triplet occurrence. Autograd sums the
+repeated contributions while avoiding pair-by-dimension buffers for every
+triplet. Sparse sets retain direct pair evaluation because deduplication costs
+more than it saves. Half precision and autocast also retain direct evaluation:
+summing repeated gradients before narrowing can change rounding or overflow.
+Custom distances retain their supplied pairwise behavior.

@@ -270,7 +270,12 @@
           "tests/losses/test_intra_pair_variance_precision.py",
           "tests/losses/test_p2s_center_precision.py",
           "tests/losses/test_circle_weight_precision.py",
-          "tests/distances/test_large_normalization.py"
+          "tests/distances/test_large_normalization.py",
+          "tests/losses/test_cosine_margin_precision.py",
+          "tests/losses/test_fastap_sparse_histograms.py",
+          "tests/losses/test_histogram_pair_selection.py",
+          "tests/losses/test_instance_precision.py",
+          "tests/miners/test_uniform_histogram_sampling.py"
         ],
         "module": "numerics",
         "focusedSuite": "numerics-focused"
@@ -365,7 +370,8 @@
         "paths": [
           "tests/evaluation/test_retrieval_backends.py",
           "tests/evaluation/test_empty_accuracy_queries.py",
-          "tests/evaluation/test_ndcg_gain_range.py"
+          "tests/evaluation/test_ndcg_gain_range.py",
+          "tests/evaluation/test_mixed_embedding_precision.py"
         ],
         "module": "evaluation",
         "focusedSuite": "evaluation-focused"
@@ -388,7 +394,8 @@
       {
         "paths": [
           "tests/samplers/test_m_per_class_sampler.py",
-          "tests/samplers/test_sampler_contracts.py"
+          "tests/samplers/test_sampler_contracts.py",
+          "tests/samplers/test_small_member_draws.py"
         ],
         "module": "sampling",
         "focusedSuite": "sampling-focused"
@@ -492,7 +499,12 @@
           "tests/losses/test_intra_pair_variance_precision.py",
           "tests/losses/test_p2s_center_precision.py",
           "tests/losses/test_circle_weight_precision.py",
-          "tests/distances/test_large_normalization.py"
+          "tests/distances/test_large_normalization.py",
+          "tests/losses/test_cosine_margin_precision.py",
+          "tests/losses/test_fastap_sparse_histograms.py",
+          "tests/losses/test_histogram_pair_selection.py",
+          "tests/losses/test_instance_precision.py",
+          "tests/miners/test_uniform_histogram_sampling.py"
         ],
         "argv": [
           ".venv/bin/uv",
@@ -545,7 +557,12 @@
           "tests/losses/test_intra_pair_variance_precision.py",
           "tests/losses/test_p2s_center_precision.py",
           "tests/losses/test_circle_weight_precision.py",
-          "tests/distances/test_large_normalization.py"
+          "tests/distances/test_large_normalization.py",
+          "tests/losses/test_cosine_margin_precision.py",
+          "tests/losses/test_fastap_sparse_histograms.py",
+          "tests/losses/test_histogram_pair_selection.py",
+          "tests/losses/test_instance_precision.py",
+          "tests/miners/test_uniform_histogram_sampling.py"
         ],
         "timeoutSeconds": 120
       },
@@ -563,7 +580,8 @@
           "tests/losses/utils.py",
           "conftest.py",
           "tests/evaluation/test_empty_accuracy_queries.py",
-          "tests/evaluation/test_ndcg_gain_range.py"
+          "tests/evaluation/test_ndcg_gain_range.py",
+          "tests/evaluation/test_mixed_embedding_precision.py"
         ],
         "argv": [
           ".venv/bin/uv",
@@ -577,7 +595,8 @@
           "pytest",
           "tests/evaluation/test_retrieval_backends.py",
           "tests/evaluation/test_empty_accuracy_queries.py",
-          "tests/evaluation/test_ndcg_gain_range.py"
+          "tests/evaluation/test_ndcg_gain_range.py",
+          "tests/evaluation/test_mixed_embedding_precision.py"
         ],
         "timeoutSeconds": 120
       },
@@ -594,7 +613,8 @@
           "tests/helpers.py",
           "tests/losses/utils.py",
           "tests/samplers/test_sampler_contracts.py",
-          "conftest.py"
+          "conftest.py",
+          "tests/samplers/test_small_member_draws.py"
         ],
         "argv": [
           ".venv/bin/uv",
@@ -607,7 +627,8 @@
           "-m",
           "pytest",
           "tests/samplers/test_m_per_class_sampler.py",
-          "tests/samplers/test_sampler_contracts.py"
+          "tests/samplers/test_sampler_contracts.py",
+          "tests/samplers/test_small_member_draws.py"
         ],
         "timeoutSeconds": 120
       },

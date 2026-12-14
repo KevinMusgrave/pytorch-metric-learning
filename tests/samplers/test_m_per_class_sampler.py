@@ -12,6 +12,29 @@ def class_counts(batch, labels):
 
 
 class TestMPerClassSampler(unittest.TestCase):
+    def test_interleaved_groups_keep_seeded_dataset_order(self):
+        names = [("site", i) for i in reversed(range(256))]
+        labels = names * 4
+
+        def sample(values):
+            return list(
+                MPerClassSampler(
+                    values,
+                    m=2,
+                    batch_size=32,
+                    generator=torch.Generator().manual_seed(3),
+                )
+            )
+
+        batches = sample(iter(labels))
+        self.assertEqual(batches, sample(list(range(256)) * 4))
+        self.assertEqual(
+            sorted(index for batch in batches for index in batch),
+            list(range(len(labels))),
+        )
+        for batch in batches:
+            self.assertEqual(set(class_counts(batch, labels).values()), {2})
+
     def test_every_batch_has_m_samples_of_distinct_classes(self):
         labels = torch.randint(0, 20, (500,)).tolist()
         num_classes = len(set(labels))

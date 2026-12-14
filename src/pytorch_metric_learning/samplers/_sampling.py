@@ -1,4 +1,3 @@
-from collections import defaultdict
 from collections.abc import Hashable, Iterator, Sequence
 
 import numpy as np
@@ -18,11 +17,18 @@ def as_label_list(labels: DatasetLabels) -> list[Hashable]:
     return list(labels)
 
 
-def indices_by_label(labels: Sequence[Hashable]) -> dict[Hashable, Tensor]:
-    groups = defaultdict(list)
+def grouped_indices(labels: Sequence[Hashable]) -> dict[Hashable, list[int]]:
+    groups: dict[Hashable, list[int]] = {}
     for index, label in enumerate(labels):
-        groups[label].append(index)
-    return {label: torch.tensor(indices) for label, indices in groups.items()}
+        groups.setdefault(label, []).append(index)
+    return groups
+
+
+def indices_by_label(labels: Sequence[Hashable]) -> dict[Hashable, Tensor]:
+    return {
+        label: torch.tensor(indices)
+        for label, indices in grouped_indices(labels).items()
+    }
 
 
 def shuffled[T](items: Sequence[T], generator: torch.Generator | None) -> list[T]:

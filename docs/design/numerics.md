@@ -1054,19 +1054,14 @@ normalizes its inputs. It normalizes weights explicitly only when that distance
 leaves inputs unnormalized. This removes a duplicate reduction and applies the
 documented epsilon once, including weights whose norms are below epsilon.
 
-## Angular miner normalization reuse
+## SmoothAP small penalties
 
-Angular mining previously normalized every gathered anchor, positive, and
-negative separately, repeating row normalization for every triplet. When the
-three triplet columns contain more rows than the query and reference batches
-together, normalize each source batch once before gathering. A shared query and
-reference tensor reuses one normalization. Otherwise, keep per-triplet
-normalization so sparse candidate lists do not scan unused embedding rows. The
-choice uses tensor lengths without inspecting device values; the angle formula,
-input-specific normalization epsilon, and candidate ordering are unchanged.
-
-Normalize contiguous source rows to preserve the reduction layout of the former
-gathered rows, including transposed inputs. Batching normalization can still
-change floating-point reduction association on devices whose reduction kernel
-depends on the batch shape. Angles within rounding error of `alpha` can therefore
-cross the strict threshold; bitwise equality across devices is not guaranteed.
+The positive rank and total rank become nearly equal when few negatives outrank
+a positive. Computing `1 - AP` after division can therefore round a representable
+penalty to zero. The equivalent negative-rank mass divided by total rank avoids
+that cancellation. Rank arithmetic uses float32 for float16 and bfloat16 scores,
+and loss terms stay wide through reduction. Narrowing first can underflow a
+positive penalty and remove its representable gradient when a nonzero reducer
+selects queries. Independent float64 precision
+formulas cover caller-owned matrices and normalized embeddings at the default
+temperature, together with empty queries, missing positives, and no negatives.

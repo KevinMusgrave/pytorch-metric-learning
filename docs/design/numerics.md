@@ -1054,14 +1054,23 @@ normalizes its inputs. It normalizes weights explicitly only when that distance
 leaves inputs unnormalized. This removes a duplicate reduction and applies the
 documented epsilon once, including weights whose norms are below epsilon.
 
-## SmoothAP small penalties
+## Sparse center distances
 
-The positive rank and total rank become nearly equal when few negatives outrank
-a positive. Computing `1 - AP` after division can therefore round a representable
-penalty to zero. The equivalent negative-rank mass divided by total rank avoids
-that cancellation. Rank arithmetic uses float32 for float16 and bfloat16 scores,
-and loss terms stay wide through reduction. Narrowing first can underflow a
-positive penalty and remove its representable gradient when a nonzero reducer
-selects queries. Independent float64 precision
-formulas cover caller-owned matrices and normalized embeddings at the default
-temperature, together with empty queries, missing positives, and no negatives.
+For unit-length centers, `sqrt(2 - 2*cosine)` equals their Euclidean distance.
+The cosine form loses nearby differences when the dot product rounds to one,
+returning zero regularization and zero gradients before centers have merged.
+Subtract normalized vectors instead, keeping normalization and distance arithmetic
+in accumulation precision and returning terms in the existing similarity dtype.
+
+Normalization clamps norms below its input-specific epsilon. Those rows are not
+unit length, so pairs containing them retain the existing cosine expression.
+The norm of coordinates clipped to `[-epsilon, epsilon]` determines whether the
+original norm reaches epsilon without overflowing on large finite coordinates.
+The unused square-root branch receives a positive constant, preventing undefined
+backward operations at a zero radicand. Existing scaled normalization preserves
+unit directions for large finite rows. Independent vector-distance references
+cover nearby and merged centers, large scales, zero/tiny rows, and autocast.
+
+The vector-distance identity applies only to the built-in cosine distance. A
+custom cosine subclass can change its values, so its returned similarities
+continue to define the regularizer and its gradients.

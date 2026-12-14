@@ -69,6 +69,14 @@ session fails skipped and expected-failure cases and prints why; CUDA-only
 tests are deselected on CPU runs instead of returning early. MPS tests are
 deselected the same way on hosts without MPS, including CUDA hosts.
 
+The macOS job pins GitHub's standard `macos-26` Apple Silicon image. The
+previous `macos-15` allocation failed before any step could run, after repeated
+hosted-runner acquisition attempts. The explicit image label follows the
+[runner image catalog](https://github.com/actions/runner-images#available-images)
+without accepting an automatic `macos-latest` migration. Apple Silicon matches
+the frozen macOS PyTorch wheels. Image changes must pass the complete CPU suite
+and retain the same frozen Python dependencies and release gates.
+
 The build job also builds the tagged MkDocs site with the pinned development
 environment, adds the final version 2 documentation (tag `v2.9.0`) under `/v2/`
 so existing users keep a stable destination after the site moves to version 3,

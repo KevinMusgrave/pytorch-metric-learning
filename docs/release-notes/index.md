@@ -2,25 +2,8 @@
 
 ## Unreleased
 
-- Preserve SupCon and MultiSupCon values and gradients at large common score
-  offsets and small temperatures. Normalize eligible pairs before temperature
-  division, and keep masked or zero-weight terms out of invalid arithmetic.
+- `HistogramLoss` constructs its positive and negative pair sets without enumerating
+  all triplets, reducing index memory and computation while preserving the loss and
+  gradients, including mined candidates and singleton classes.
 
-## Releases
-
-- [3.0.5](3.0.5.md)
-- [3.0.4](3.0.4.md)
-- [3.0.3](3.0.3.md)
-- [3.0.2](3.0.2.md)
-- [3.0.1](3.0.1.md)
-- [3.0.0](3.0.0.md)
-- [3.0.0rc5 (preview)](3.0.0rc5.md)
-- [3.0.0rc4 (preview)](3.0.0rc4.md)
-- [3.0.0rc3 (preview)](3.0.0rc3.md)
-- [3.0.0rc2 (preview)](3.0.0rc2.md)
-- [3.0.0rc1 (preview)](3.0.0rc1.md)
-
-Version 2 releases are listed on
-[GitHub releases](https://github.com/KevinMusgrave/pytorch-metric-learning/releases),
-and the [version 2 documentation](https://kevinmusgrave.github.io/pytorch-metric-learning/v2/)
-remains available.
+## Released versions

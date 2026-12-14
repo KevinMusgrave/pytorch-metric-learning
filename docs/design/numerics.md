@@ -990,7 +990,9 @@ division would still allow finite scores to overflow at small temperatures.
 
 The temperature sign selects the offset direction, and `shifted_division`
 preserves representable spans between opposite finite extremes. Low-precision
-arithmetic widens before normalization. Empty reference axes and fully masked
+arithmetic widens before normalization and remains wide through reduction.
+Returning terms to float16 would turn a finite 100000 term into infinity before
+a batch mean or later weighting could use it. Empty reference axes and fully masked
 rows avoid an all-negative-infinity softmax. Positive averaging masks unused
 log probabilities before arithmetic; MultiSupCon also masks zero Jaccard weights
 before multiplication while retaining their positive-count contribution.

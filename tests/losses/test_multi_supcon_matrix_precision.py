@@ -139,8 +139,11 @@ def test_supcon_equal_scores_preserve_loss_and_matrix_gradients(
     matrix = torch.full((4, 4), offset, dtype=dtype, device=TEST_DEVICE)
     actual_matrix = matrix.clone().requires_grad_()
     loss = loss_class(temperature=temperature)(embeddings, labels, mat=actual_matrix)
-    assert loss.dtype == dtype
-    torch.testing.assert_close(loss, matrix.new_tensor(math.log(3)))
+    expected_dtype = (
+        torch.float32 if dtype in (torch.float16, torch.bfloat16) else dtype
+    )
+    assert loss.dtype == expected_dtype
+    torch.testing.assert_close(loss, loss.new_tensor(math.log(3)))
     loss.backward()
     gradient = torch.full_like(matrix, 1 / (12 * temperature))
     gradient.fill_diagonal_(0)
@@ -199,7 +202,7 @@ def test_supcon_half_cosine_references_at_small_temperature(loss_class):
         ref_emb=references,
         ref_labels=supcon_labels([0, 1, 1], loss_class),
     )
-    torch.testing.assert_close(actual, expected.to(query.dtype))
+    torch.testing.assert_close(actual.double(), expected, rtol=1e-6, atol=1e-7)
     actual.backward()
     expected.backward()
     assert expected_query.grad is not None
@@ -308,3 +311,26 @@ def test_supcon_opposite_finite_scores_preserve_representable_loss_and_gradients
     expected.backward()
     assert reference_matrix.grad is not None
     torch.testing.assert_close(matrix.grad, reference_matrix.grad.to(matrix.dtype))
+
+
+@pytest.mark.parametrize("loss_class", [losses.SupConLoss, losses.MultiSupConLoss])
+def test_supcon_keeps_large_half_terms_before_mean_reduction(loss_class):
+    query = torch.ones(2, 2, dtype=torch.float16, device=TEST_DEVICE)
+    labels = supcon_labels([0, 1], loss_class)
+    matrix = torch.tensor(
+        [[0.0, 1.0], [0.0, 0.0]],
+        dtype=torch.float16,
+        device=TEST_DEVICE,
+        requires_grad=True,
+    )
+    reference = matrix.detach().double().requires_grad_()
+    expected = -F.log_softmax(reference / 1e-5, dim=1).diagonal().mean()
+    actual = loss_class(temperature=1e-5, reducer=reducers.MeanReducer())(
+        query, labels, ref_emb=query.clone(), ref_labels=labels, mat=matrix
+    )
+    assert actual.dtype == torch.float32
+    torch.testing.assert_close(actual.double(), expected, rtol=1e-6, atol=0)
+    torch.testing.assert_close(
+        torch.autograd.grad(actual, matrix)[0],
+        torch.autograd.grad(expected, reference)[0].half(),
+    )

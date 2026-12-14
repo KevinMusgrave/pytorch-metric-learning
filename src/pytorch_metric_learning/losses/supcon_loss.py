@@ -31,7 +31,7 @@ class SupConLoss(GenericPairLoss):
         mean_log_prob_pos = (
             log_prob.masked_fill(~pos_mask, 0).sum(dim=1)[rows] / positives[rows]
         )
-        return {"loss": {"losses": (-mean_log_prob_pos).to(mat.dtype), "indices": rows}}
+        return {"loss": {"losses": -mean_log_prob_pos, "indices": rows}}
 
     def default_reducer(self) -> BaseReducer:
         return AvgNonZeroReducer()

@@ -87,7 +87,6 @@ class MultiSupConLoss(BaseMetricLossFunction):
                 (similarity.shape[0], similarity.shape[1]),
                 embeddings.device,
             )
-        result_dtype = mat.dtype
         mat = mat.to(dtype)
         if not self.distance.is_inverted:
             mat = -mat
@@ -98,7 +97,7 @@ class MultiSupConLoss(BaseMetricLossFunction):
         rows = torch.where(positives > 0)[0]
         log_prob = log_prob.masked_fill(~pos_mask | (similarity == 0), 0)
         weighted = (similarity * log_prob).sum(dim=1)[rows] / positives[rows]
-        return {"loss": {"losses": (-weighted).to(result_dtype), "indices": rows}}
+        return {"loss": {"losses": -weighted, "indices": rows}}
 
     def default_reducer(self) -> BaseReducer:
         return AvgNonZeroReducer()

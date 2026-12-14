@@ -54,6 +54,8 @@ temperature. Large common scores therefore do not erase the log probability,
 and excluded pairs do not affect the offset. Zero-weight positives contribute
 zero even when their unweighted log probability is outside the working dtype's
 finite range; they still count in $|N(i)|$.
+Float16 and bfloat16 log probabilities and loss terms remain in float32 through
+reduction, so an individual term cannot overflow before its batch average.
 
 **Supported combinations**: Reducers other than
 [ClassWeightedReducer](../reducers.md#classweightedreducer), `indices_tuple`,

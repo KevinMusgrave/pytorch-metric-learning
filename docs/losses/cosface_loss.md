@@ -21,6 +21,11 @@ multiplied by its [miner weight](../losses.md#miner-weights).
 [classification logits](../losses.md#classification-logits). This loss derives
 from [BaseProxyLoss](base_proxy_loss.md).
 
+For float16 and bfloat16 cosine values, the training margin, scaled logits,
+cross-entropy, and reduction use float32. This preserves small positive losses
+and their target-center gradients. Float32 and float64 retain their precision;
+`get_logits` keeps its existing dtype behavior.
+
 **Example**:
 
 ```python

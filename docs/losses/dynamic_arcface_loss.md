@@ -32,6 +32,10 @@ ArcFaceLoss. Everything else, including `get_logits`, `get_outliers`, and
 [miner weights](../losses.md#miner-weights), comes from SubCenterArcFaceLoss.
 With `sub_centers=1`, this is ArcFaceLoss with class-dependent margins.
 
+The training margin, scaled logits, cross-entropy, and reduction follow
+[ArcFaceLoss's precision behavior](arcface_loss.md): float16 and bfloat16
+cosine values are widened to float32 after sub-center selection.
+
 Counts that are not positive integers raise `TypeError` for a non-integer dtype
 and `ValueError` otherwise. Identical counts define no margin range and raise
 `ValueError`; use ArcFaceLoss for a constant margin.

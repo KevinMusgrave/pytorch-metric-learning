@@ -231,7 +231,10 @@ def test_finite_scaled_logits_and_training_gradients(case, loss_class, dtype, la
             loss_class is LargeMarginSoftmaxLoss,
         )
     )
-    assert actual.dtype == dtype and actual.isfinite()
+    expected_dtype = (
+        torch.float32 if dtype in (torch.float16, torch.bfloat16) else dtype
+    )
+    assert actual.dtype == expected_dtype and actual.isfinite()
     helpers.assert_close(actual, expected, dtype)
     actual.backward()
     expected.backward()

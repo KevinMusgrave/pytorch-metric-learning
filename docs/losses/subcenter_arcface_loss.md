@@ -24,6 +24,10 @@ over the closest sub-centers, shaped `(N, num_classes)`; see
 [classification logits](../losses.md#classification-logits). This loss derives
 from ArcFaceLoss and [BaseProxyLoss](base_proxy_loss.md).
 
+The training margin, scaled logits, cross-entropy, and reduction follow
+[ArcFaceLoss's precision behavior](arcface_loss.md): float16 and bfloat16
+cosine values are widened to float32 after sub-center selection.
+
 `get_outliers(embeddings, labels, threshold_radians=math.radians(75))` finds
 outliers and dominant sub-centers as described in the paper, whose drop
 threshold is 75 degrees. It returns the named tuple

@@ -53,6 +53,7 @@ class _CosineMarginSoftmaxLoss(BaseProxyLoss):
         _common.ref_not_supported(ref_emb)
         _common.check_parameter_placement(self, self.weight, embeddings)
         cosine = self.get_cosine(embeddings)
+        cosine = cosine.to(_common.accumulation_dtype(cosine.dtype))
         targets = labels.unsqueeze(1)
         modified = self.modify_cosine_of_target_classes(
             cosine.gather(1, targets).squeeze(1), labels

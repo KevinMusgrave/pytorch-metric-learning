@@ -27,6 +27,11 @@ The monotonic continuation uses the target cosine directly, preserving its
 linear derivative even when rounding puts the cosine at an endpoint. A zero
 margin also preserves the cosine and its derivative directly.
 
+For float16 and bfloat16 cosine values, the training margin, scaled logits,
+cross-entropy, and reduction use float32. This preserves small positive losses
+and their target-center gradients. Float32 and float64 retain their precision;
+`get_logits` keeps its existing dtype behavior.
+
 **Example**:
 
 ```python

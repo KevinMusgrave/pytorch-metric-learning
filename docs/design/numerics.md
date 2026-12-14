@@ -308,12 +308,23 @@ LargeMarginSoftmax logit of 30000. Casting an already-computed norm cannot
 recover it. Conversely, tiny norm products can round to zero before `scale`
 restores their representable range, erasing directional training gradients.
 
-The result dtype follows the original operand promotion, including autocast.
+The public `get_logits` result dtype follows the original operand promotion, including autocast.
 Using the cosine tensor's dtype alone would narrow existing float32 results
 under autocast, because the original magnitude factors remain float32. This
-changes neither normalization nor the angular polynomial; those calculations
-retain their existing rounding and intermediate-gradient range. The final
-logit dtype also keeps its existing representable range.
+keeps normalization's existing rounding and intermediate-gradient range. The
+public logit dtype also keeps its existing representable range.
+
+The shared cosine-margin training path widens low-precision cosine values
+before applying the target margin and scale, and retains float32 through
+cross-entropy and the reducer. At the default CosFace scale of 64, a correctly
+classified example can have a loss below half-precision epsilon: evaluating
+cross-entropy in half precision rounded the loss and the target-center
+gradient to zero. Casting the completed loss cannot restore either one.
+Widening before scaling also keeps finite equal-class training logits when
+their magnitude exceeds float16's range. The independent binary softplus
+reference tests values and both embedding and center gradients for all six
+classes sharing this path. Public margin-free logits retain their existing
+dtype behavior, and normalization and cosine computation remain unchanged.
 
 Default reductions avoid data-dependent shapes:
 `ThresholdReducer` masks and counts, and `DivisorReducer` selects with

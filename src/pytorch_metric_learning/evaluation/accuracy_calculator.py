@@ -639,9 +639,11 @@ def _embedding_pair(
     query: ArrayLike, reference: ArrayLike, device: torch.device
 ) -> tuple[Tensor, Tensor]:
     query_t, reference_t = (torch.as_tensor(x).to(device) for x in (query, reference))
-    if not (query_t.is_floating_point() and reference_t.is_floating_point()):
-        return query_t.float(), reference_t.float()
-    dtype = torch.promote_types(query_t.dtype, reference_t.dtype)
+    query_dtype = query_t.dtype if query_t.is_floating_point() else torch.float32
+    reference_dtype = (
+        reference_t.dtype if reference_t.is_floating_point() else torch.float32
+    )
+    dtype = torch.promote_types(query_dtype, reference_dtype)
     return query_t.to(dtype), reference_t.to(dtype)
 
 

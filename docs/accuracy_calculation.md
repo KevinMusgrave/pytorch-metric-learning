@@ -135,8 +135,11 @@ NaN when no query has a relevant reference. Metrics are computed under
 
 Embeddings and labels must have matching lengths, and embeddings must be finite;
 otherwise `ValueError` is raised before any search. Floating embeddings keep
-their dtype, promoted to the wider of the two when query and reference differ;
-integer embeddings are converted to float32.
+their dtype, promoted to the wider of the two when query and reference differ.
+Integer embeddings contribute a float32 dtype to that promotion, then convert
+directly to the common dtype. An integer reference therefore keeps a float64
+query in float64, and the same rule applies with query and reference reversed.
+Two integer embedding sets use float32.
 
 ### Per-class accuracy
 

@@ -1037,24 +1037,19 @@ normalizes its inputs. It normalizes weights explicitly only when that distance
 leaves inputs unnormalized. This removes a duplicate reduction and applies the
 documented epsilon once, including weights whose norms are below epsilon.
 
-## Supervised contrastive log probabilities
+## Angular miner normalization reuse
 
-SupCon and MultiSupCon share a masked log-softmax over each anchor's eligible
-pairs. Subtracting an uncentered log partition from large scores loses both the
-log probability and its gradient: three equal float32 scores of 1e8 must give
-log(3), not zero. Choose a detached offset from eligible scores before temperature
-division, so excluded self-comparisons or mined-out references cannot move the
-normalization outside the useful precision range. Removing an offset after
-division would still allow finite scores to overflow at small temperatures.
+Angular mining previously normalized every gathered anchor, positive, and
+negative separately, repeating row normalization for every triplet. When the
+three triplet columns contain more rows than the query and reference batches
+together, normalize each source batch once before gathering. A shared query and
+reference tensor reuses one normalization. Otherwise, keep per-triplet
+normalization so sparse candidate lists do not scan unused embedding rows. The
+choice uses tensor lengths without inspecting device values; the angle formula,
+input-specific normalization epsilon, and candidate ordering are unchanged.
 
-The temperature sign selects the offset direction, and `shifted_division`
-preserves representable spans between opposite finite extremes. Low-precision
-arithmetic widens before normalization and remains wide through reduction.
-Returning terms to float16 would turn a finite 100000 term into infinity before
-a batch mean or later weighting could use it. Empty reference axes and fully masked
-rows avoid an all-negative-infinity softmax. Positive averaging masks unused
-log probabilities before arithmetic; MultiSupCon also masks zero Jaccard weights
-before multiplication while retaining their positive-count contribution.
-Closed-form equal-score values and gradients, float64 cosine references, and
-restricted-pair reference calculations verify the public loss entry points,
-including separate reference embeddings and unused rows.
+Normalize contiguous source rows to preserve the reduction layout of the former
+gathered rows, including transposed inputs. Batching normalization can still
+change floating-point reduction association on devices whose reduction kernel
+depends on the batch shape. Angles within rounding error of `alpha` can therefore
+cross the strict threshold; bitwise equality across devices is not guaranteed.

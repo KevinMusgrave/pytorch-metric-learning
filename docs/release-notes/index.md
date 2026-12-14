@@ -2,20 +2,6 @@
 
 ## Unreleased
 
-- Reduce FastAPLoss histogram intermediates for 32 or more bins by accumulating
-  only nearby triangular contributions. Preserve the original boundary
-  gradients and retain dense calculation for small or unresolved grids.
-
-## Released versions
-
-- [3.0.5](3.0.5.md)
-- [3.0.4](3.0.4.md)
-- [3.0.3](3.0.3.md)
-- [3.0.2](3.0.2.md)
-- [3.0.1](3.0.1.md)
-- [3.0.0](3.0.0.md)
-- [3.0.0rc5 (preview)](3.0.0rc5.md)
-- [3.0.0rc4 (preview)](3.0.0rc4.md)
-- [3.0.0rc3 (preview)](3.0.0rc3.md)
-- [3.0.0rc2 (preview)](3.0.0rc2.md)
-- [3.0.0rc1 (preview)](3.0.0rc1.md)
+- Avoid repeated AngularMiner normalization when dense triplets reuse the same
+  embedding rows. Sparse supplied triplets retain normalization of only their
+  selected rows, and returned tuple ordering is unchanged.

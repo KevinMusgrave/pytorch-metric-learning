@@ -184,15 +184,19 @@ class TestNTXentLoss(unittest.TestCase):
                         loss = loss_func(embeddings, labels)
                         loss.backward()
                         expected = 0
+                        expected_dtype = dtype
                         if loss_class is SupConLoss and len(labels) > 1 == len(
                             labels.unique()
                         ):
+                            expected_dtype = torch.promote_types(dtype, torch.float32)
                             expected = supcon_without_negatives(
                                 embeddings, loss_func.distance, temperature
                             )
                         torch.testing.assert_close(
                             loss.detach(),
-                            torch.as_tensor(expected, dtype=dtype, device=TEST_DEVICE),
+                            torch.as_tensor(
+                                expected, dtype=expected_dtype, device=TEST_DEVICE
+                            ),
                             rtol=helpers.rtol(dtype),
                             atol=1e-6,
                         )

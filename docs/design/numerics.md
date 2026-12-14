@@ -984,7 +984,8 @@ The positive rank and total rank become nearly equal when few negatives outrank
 a positive. Computing `1 - AP` after division can therefore round a representable
 penalty to zero. The equivalent negative-rank mass divided by total rank avoids
 that cancellation. Rank arithmetic uses float32 for float16 and bfloat16 scores,
-then loss terms return to the resolved matrix dtype. This also preserves query
-selection and gradients with nonzero reducers. Independent float64 precision
+and loss terms stay wide through reduction. Narrowing first can underflow a
+positive penalty and remove its representable gradient when a nonzero reducer
+selects queries. Independent float64 precision
 formulas cover caller-owned matrices and normalized embeddings at the default
 temperature, together with empty queries, missing positives, and no negatives.

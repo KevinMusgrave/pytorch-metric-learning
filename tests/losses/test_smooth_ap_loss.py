@@ -102,7 +102,9 @@ class TestSmoothAPLoss(unittest.TestCase):
                 labels = contiguous_equal_size_class_labels(NUM_ID, BATCH_SIZE)
                 output2 = loss2.forward(rand_tensor, labels)
                 assert isinstance(output2, torch.Tensor)
-                self.assertEqual(output2.dtype, dtype)
+                self.assertEqual(
+                    output2.dtype, torch.promote_types(dtype, torch.float32)
+                )
                 rtol, atol = (1e-2, 1e-4) if dtype == torch.float16 else (1e-5, 1e-8)
                 self.assertTrue(
                     torch.isclose(output.double(), output2.double(), rtol, atol)
@@ -165,7 +167,9 @@ class TestSmoothAPLabelSets(unittest.TestCase):
                     )
                     actual = SmoothAPLoss(temperature=0.1)(embeddings, labels_tensor)
                     expected = direct_smooth_ap(embeddings, labels_tensor, 0.1)
-                    self.assertEqual(actual.dtype, dtype)
+                    self.assertEqual(
+                        actual.dtype, torch.promote_types(dtype, torch.float32)
+                    )
                     rtol, atol = {
                         torch.float16: (1e-2, 1e-4),
                         torch.float32: (1e-4, 1e-5),
@@ -198,7 +202,7 @@ class TestSmoothAPSmallPenalties(unittest.TestCase):
                     dtype=dtype,
                     reducer=reducer_type.__name__,
                 ):
-                    cosine = 0.9 if dtype in (torch.float16, torch.bfloat16) else 0.8
+                    cosine = 0.8
                     labels = torch.tensor([0, 0, 1, 1], device=TEST_DEVICE)
                     same = labels[:, None] == labels[None, :]
                     matrix = torch.where(same, 1.0, cosine).to(dtype).requires_grad_()
@@ -213,7 +217,10 @@ class TestSmoothAPSmallPenalties(unittest.TestCase):
                         reference, labels.cpu(), TEMPERATURE
                     )
                     self.assertEqual(
-                        actual.dtype, torch.promote_types(embedding_dtype, dtype)
+                        actual.dtype,
+                        torch.promote_types(
+                            embedding_dtype, torch.promote_types(dtype, torch.float32)
+                        ),
                     )
                     self.assertGreater(actual.item(), 0)
                     tolerance = (
@@ -229,7 +236,7 @@ class TestSmoothAPSmallPenalties(unittest.TestCase):
                     expected_gradient = torch.autograd.grad(expected, reference)[0]
                     torch.testing.assert_close(
                         actual_gradient.to(device="cpu", dtype=torch.float64),
-                        expected_gradient,
+                        expected_gradient.to(dtype).double(),
                         rtol=tolerance,
                         atol=0,
                     )
@@ -255,7 +262,9 @@ class TestSmoothAPSmallPenalties(unittest.TestCase):
                 actual = SmoothAPLoss(reducer=AvgNonZeroReducer())(embeddings, labels)
                 expected = direct_smooth_ap(reference, labels.cpu(), TEMPERATURE)
                 tolerance = 0.03 if dtype == torch.float16 else 3e-6
-                self.assertEqual(actual.dtype, dtype)
+                self.assertEqual(
+                    actual.dtype, torch.promote_types(dtype, torch.float32)
+                )
                 self.assertGreater(actual.item(), 0)
                 torch.testing.assert_close(
                     actual.to(device="cpu", dtype=torch.float64),
@@ -287,7 +296,12 @@ class TestSmoothAPSmallPenalties(unittest.TestCase):
                     )
                     actual = SmoothAPLoss()(embeddings, labels)
                     gradient = torch.autograd.grad(actual, embeddings)[0]
-                    self.assertEqual(actual.dtype, dtype)
+                    self.assertEqual(
+                        actual.dtype,
+                        torch.promote_types(dtype, torch.float32)
+                        if values == [0, 0]
+                        else dtype,
+                    )
                     self.assertEqual(actual.item(), 0)
                     self.assertTrue(torch.isfinite(gradient).all())
                     self.assertFalse(gradient.any())

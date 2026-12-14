@@ -35,8 +35,8 @@ batch size.
 The implementation evaluates each positive's penalty as its negative rank mass
 divided by its total rank. This equals one minus its precision, but avoids
 subtracting a value rounded to one. Float16 and bfloat16 ranks are accumulated
-in float32, and loss terms retain the resolved similarity matrix's dtype. Small
-representable penalties therefore remain positive, including when a nonzero
+in float32, and loss terms remain in float32 through reduction. Float64 scores
+retain float64 terms. Small penalties therefore remain positive, including when a nonzero
 reducer decides which queries contribute to training.
 
 **Example**:

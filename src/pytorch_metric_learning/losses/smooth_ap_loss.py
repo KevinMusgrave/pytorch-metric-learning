@@ -36,8 +36,7 @@ class SmoothAPLoss(BaseMetricLossFunction):
         labels = _common.labels_required(labels)
         _common.ref_not_supported(ref_emb)
         sims = _common.resolve_matrix(self.distance, embeddings, None, mat)
-        result_dtype = sims.dtype
-        sims = sims.to(_common.accumulation_dtype(result_dtype))
+        sims = sims.to(_common.accumulation_dtype(sims.dtype))
         others = ~torch.eye(len(labels), dtype=torch.bool, device=labels.device)
         same = (labels.unsqueeze(0) == labels.unsqueeze(1)).to(sims.dtype)
         differences = sims.unsqueeze(1) - sims.unsqueeze(2)
@@ -50,4 +49,4 @@ class SmoothAPLoss(BaseMetricLossFunction):
         )
         rows = torch.where(same.sum(dim=1) > 1)[0]
         loss = penalties[rows] * miner_weights[rows]
-        return {"loss": {"losses": loss.to(result_dtype), "indices": rows}}
+        return {"loss": {"losses": loss, "indices": rows}}

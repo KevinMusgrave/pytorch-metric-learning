@@ -994,3 +994,7 @@ The unused square-root branch receives a positive constant, preventing undefined
 backward operations at a zero radicand. Existing scaled normalization preserves
 unit directions for large finite rows. Independent vector-distance references
 cover nearby and merged centers, large scales, zero/tiny rows, and autocast.
+
+The vector-distance identity applies only to the built-in cosine distance. A
+custom cosine subclass can change its values, so its returned similarities
+continue to define the regularizer and its gradients.

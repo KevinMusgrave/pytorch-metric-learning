@@ -151,7 +151,9 @@ it requires [DivisorReducer](reducers.md#divisorreducer), the default.
 Distances between unit-length centers are computed from their normalized vector
 differences. This preserves small distances and gradients when nearby centers'
 cosine similarity would round to one. Zero or very small centers whose
-normalization is limited by epsilon retain the cosine-based objective.
+normalization is limited by epsilon retain the cosine-based objective. Custom
+`CosineSimilarity` subclasses retain the objective defined by their returned
+similarities.
 
 **Default distance**:
 

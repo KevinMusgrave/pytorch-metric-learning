@@ -4,7 +4,11 @@ import math
 import pytest
 import torch
 
-from pytorch_metric_learning.distances import DotProductSimilarity, LpDistance
+from pytorch_metric_learning.distances import (
+    CosineSimilarity,
+    DotProductSimilarity,
+    LpDistance,
+)
 from pytorch_metric_learning.losses import ContrastiveLoss
 from pytorch_metric_learning.reducers import MeanReducer, SumReducer
 from pytorch_metric_learning.regularizers import (
@@ -326,3 +330,29 @@ def test_regularizer_statistics_stay_float32_under_autocast(kind, dtype):
     actual.backward()
     assert x.grad is not None and x.grad.isfinite().all()
     assert_close(x.grad, gradient, torch.float32)
+
+
+class HalfCosineSimilarity(CosineSimilarity):
+    def compute_mat(self, query_emb, ref_emb):
+        return super().compute_mat(query_emb, ref_emb) / 2
+
+
+@pytest.mark.parametrize("dtype", TEST_DTYPES)
+def test_sparse_centers_preserves_custom_cosine_values_and_gradients(dtype):
+    weight = torch.tensor(
+        [[1, 0], [1, 0.5]], dtype=dtype, device=TEST_DEVICE, requires_grad=True
+    )
+    reference = weight.detach().double().requires_grad_()
+    cosine = torch.nn.functional.cosine_similarity(reference[0], reference[1], dim=0)
+    expected = torch.sqrt(2 - cosine) / 2
+    actual = SparseCentersRegularizer(1, 2, distance=HalfCosineSimilarity()).to(
+        TEST_DEVICE
+    )(weight)
+    tolerance = 0.01 if dtype == torch.float16 else 1e-6
+    torch.testing.assert_close(actual.double(), expected, rtol=tolerance, atol=0)
+    torch.testing.assert_close(
+        torch.autograd.grad(actual, weight)[0].double(),
+        torch.autograd.grad(expected, reference)[0],
+        rtol=tolerance,
+        atol=0,
+    )

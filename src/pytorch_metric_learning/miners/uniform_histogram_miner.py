@@ -55,7 +55,16 @@ class UniformHistogramMiner(BaseMiner):
         width = torch.where(width == 0, torch.ones_like(width), width)
         bins = ((distances - low) / width * self.num_bins).long()
         bins = bins.clamp_(max=self.num_bins - 1)
-        occupied = torch.unique(bins)
-        membership = (bins.unsqueeze(0) == occupied.unsqueeze(1)).to(torch.float32)
-        chosen = torch.multinomial(membership, num_pairs, replacement=True).flatten()
+        if num_pairs <= 0:
+            raise RuntimeError("cannot sample n_sample <= 0 samples")
+        sorted_bins, order = bins.sort(stable=True)
+        _, counts = torch.unique_consecutive(sorted_bins, return_counts=True)
+        sampled = []
+        start = 0
+        for count in counts.tolist():
+            sampled.append(
+                torch.randint(count, (num_pairs,), device=bins.device) + start
+            )
+            start += count
+        chosen = order[torch.cat(sampled)]
         return anchors[chosen], others[chosen]

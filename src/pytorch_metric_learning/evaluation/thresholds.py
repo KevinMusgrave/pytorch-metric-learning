@@ -73,9 +73,14 @@ def select_threshold(
             "metric must return a tensor with one value per candidate threshold, "
             f"of shape {tuple(lengths.shape)}"
         )
-    if torch.isnan(values).all():
-        raise ValueError("metric is undefined for every candidate threshold")
-    best = int(torch.where(values.isnan(), -torch.inf, values).argmax())
+    if values.is_floating_point():
+        undefined = values.isnan()
+        defined = values[~undefined] if undefined.any() else values
+        if defined.numel() == 0:
+            raise ValueError("metric is undefined for every candidate threshold")
+        best = int((values == defined.max()).to(torch.uint8).argmax())
+    else:
+        best = int(values.numpy(force=True).argmax())
     threshold = _boundary(ordered, int(lengths[best]), is_inverted)
     return ThresholdSelection(threshold, values[best].item())
 

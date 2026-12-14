@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## Unreleased evaluation fixes
+
+- `select_threshold` preserves the ordering of integer metric values and
+  excludes undefined candidates even when the best valid score is negative
+  infinity.
+
+## Earlier versions
+
 Version 2 releases are listed on
 [GitHub releases](https://github.com/KevinMusgrave/pytorch-metric-learning/releases),
 and the [version 2 documentation](https://kevinmusgrave.github.io/pytorch-metric-learning/v2/)

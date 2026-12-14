@@ -8,8 +8,13 @@ checkpoints, or optimizer scheduling. Those application concerns are shown in
 the [evaluation recipe](../recipes/evaluation.md).
 
 Labels keep the dtype the caller supplies, and floating embeddings keep their
-dtype, promoted to a common one when query and reference differ; integer or
-NumPy inputs become float32 embeddings. Casting labels to float32 made large
+dtype, promoted to a common one when query and reference differ. Integer
+embedding sets contribute float32 to that promotion and convert directly to
+the result dtype. Narrowing both sides whenever one is integral erased
+float64 ranking differences and rejected finite double values beyond the
+float32 range; converting integers through float32 first also lost exact
+coordinates that float64 could represent. NumPy floating inputs retain their
+floating dtype like tensors. Casting labels to float32 made large
 integer identifiers collide (PR #763). Results are Python floats because they
 are consumed by logging and comparison code rather than by autograd.
 `get_accuracy` returns `dict[str, float]`, and `get_accuracy_per_class` returns
@@ -134,6 +139,13 @@ midpoint that rounds onto the excluded score falls back to the kept score, which
 preserves the reported value under `MatchFinder`. Selection runs on CPU copies
 because float64 counts are unavailable on MPS and a one-dimensional sort is cheap
 relative to the inference that produced the scores.
+
+Candidate selection takes the maximum of defined values in the metric's
+own dtype, then finds its first occurrence in the full candidate order.
+Replacing NaN with negative infinity can tie a valid log score, and introducing
+a floating sentinel can round distinct integer utilities to the same value.
+Integer and boolean metrics use NumPy's first-maximum reduction because
+PyTorch's CPU argmax does not cover boolean and wide unsigned tensors.
 
 Faiss and scikit-learn are optional and imported only when a Faiss backend is
 constructed or a mutual-information metric is computed. Missing packages raise

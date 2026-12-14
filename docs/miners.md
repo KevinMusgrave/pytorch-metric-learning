@@ -178,6 +178,11 @@ miners.AngularMiner(alpha=20, *, distance=None, tuples_per_anchor=None)
   `alpha` of [AngularLoss](losses/angular_loss.md#angularloss).
 
 Embeddings are L2-normalized before angles are computed, as in AngularLoss.
+Normalization is shared across triplets when this touches fewer embedding rows.
+Sparse supplied triplets continue to normalize only their selected rows, and
+candidate order is preserved.
+Angles within floating-point rounding error of `alpha` can change selection when
+the device uses a different reduction order for batched normalization.
 
 **Default distance**:
 
@@ -341,6 +346,13 @@ miners.MultiSimilarityMiner(epsilon=0.1, *, distance=None, tuples_per_anchor=Non
 
 With a distance instead of a similarity, the comparisons are reversed.
 
+The miner obtains the hardest candidates with row reductions rather than sorting
+each distance-matrix row. An anchor without both a positive and a negative
+candidate returns no pairs. Output pairs are ordered by anchor and then reference
+index, not by score. Capping with `tuples_per_anchor` still samples uniformly and
+repeatably, but a fixed seed can select different pairs than earlier versions
+that ordered candidates by score.
+
 **Default distance**:
 
 - [`CosineSimilarity()`](distances.md#cosinesimilarity)
@@ -422,6 +434,14 @@ float32 so rounding at a bin boundary does not merge adjacent occupied bins.
 Draws within each occupied bin are
 uniform with replacement, so a bin with fewer pairs than requested contributes
 duplicates, and empty bins contribute nothing.
+
+Candidates are grouped by bin and sampled by integer position, keeping auxiliary
+storage proportional to the candidate and output counts. Bins are returned in
+ascending order. The draws remain uniform with replacement, but the same random
+seed can select different pairs than the former dense multinomial implementation.
+The occupied-bin counts are copied to the host once per positive or negative
+candidate set, and each bin makes a device random draw; accelerator performance
+depends on the number of occupied bins.
 
 **Default distance**:
 

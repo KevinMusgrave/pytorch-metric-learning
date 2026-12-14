@@ -37,9 +37,23 @@ class AngularMiner(BaseMiner):
         reference, _ = _common.resolve_reference(
             embeddings, labels, ref_emb, ref_labels
         )
-        anchors = self.distance.normalize(embeddings[anchor_idx])
-        positives = self.distance.normalize(reference[positive_idx])
-        negatives = self.distance.normalize(reference[negative_idx])
+        normalization_rows = len(embeddings) + (
+            0 if reference is embeddings else len(reference)
+        )
+        if 3 * len(anchor_idx) > normalization_rows:
+            query_norm = self.distance.normalize(embeddings.contiguous())
+            reference_norm = (
+                query_norm
+                if reference is embeddings
+                else self.distance.normalize(reference.contiguous())
+            )
+            anchors = query_norm[anchor_idx]
+            positives = reference_norm[positive_idx]
+            negatives = reference_norm[negative_idx]
+        else:
+            anchors = self.distance.normalize(embeddings[anchor_idx])
+            positives = self.distance.normalize(reference[positive_idx])
+            negatives = self.distance.normalize(reference[negative_idx])
         centers = (anchors + positives) / 2
         ap_dist = torch.linalg.vector_norm(anchors - positives, dim=1)
         nc_dist = torch.linalg.vector_norm(negatives - centers, dim=1)

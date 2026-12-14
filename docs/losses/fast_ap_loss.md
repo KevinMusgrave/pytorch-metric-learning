@@ -35,6 +35,13 @@ retain float32; float64 distance matrices retain float64, including a supplied
 `mat` with higher precision than the embeddings. Gradients still accumulate in
 the input dtype.
 
+For 32 or more bins, a resolved floating-point grid accumulates each pair's
+nearby triangular contributions directly into the query histograms. This avoids
+a `num_edges * batch_size * batch_size` intermediate. Small histograms and
+grids whose spacing cannot safely resolve neighboring centers keep the dense
+calculation. The original triangular weights and boundary subgradients are
+retained; accumulation order can produce ordinary floating-point differences.
+
 **Example**:
 
 ```python

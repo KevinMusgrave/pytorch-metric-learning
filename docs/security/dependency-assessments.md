@@ -5,6 +5,79 @@ and Claude (2026-10-29 re-review).
 Scope: the exact versions in `uv.lock`.
 These assessments do not authorize publication or establish CUDA acceptance.
 
+## Filelock reassessment (2026-12-14)
+
+Codex reviewed the 27 newly reported advisories for the unchanged
+`filelock==4.0.3` lock entry against the current GitHub advisory records and the
+installed filelock and PyTorch 2.14.0 sources. Each exact finding is retained as
+`not-affected` through 2027-01-13 in `.code-polishy.json`.
+
+The repository has no direct filelock caller. A search of the complete installed
+Python environment finds external callers only in PyTorch's synchronous lock
+wrapper, Inductor cache, and debug code. They select `FileLock`, which resolves
+to `UnixFileLock` on macOS/Linux and `WindowsFileLock` on Windows. None selects
+SQLite, strict-soft, soft reader/writer, marker, lease, or asynchronous locks.
+Importing those classes through filelock's package initializer does not acquire
+a lock or enable their vulnerable operations. Native `flock` is available on
+the reviewed POSIX filesystems; the `ENOSYS` soft fallback is not selected.
+
+The native Unix finding requires another local account to precreate a predictable
+lock file in a shared writable directory and unlink it during a hold. The local
+macOS temporary directory is mode 0700, with Inductor's default cache beneath it.
+Hosted CI uses fresh single-tenant runners. CUDA verification uses a disposable
+single-tenant Runpod container. The native Windows finding requires a different
+local process with read access to a lock file to hold an opportunistic lock;
+that attacker is absent from the Windows runner. Tests use eager execution,
+including the compile contract's `backend="eager"`. No shared compiler-cache
+location or external lock path is configured. These conclusions cover the
+reviewed development, CI, and verification environments, not arbitrary consumer
+applications.
+
+| Advisory                                                                 | Affected API                                         | Reported impact                                                                            |
+| ------------------------------------------------------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| [GHSA-22wc-j8c9-7gxg](https://github.com/advisories/GHSA-22wc-j8c9-7gxg) | `ReadWriteLock`                                      | ReadWriteLock can overwrite victim-owned files through a directory swap                    |
+| [GHSA-386w-3w6q-9c53](https://github.com/advisories/GHSA-386w-3w6q-9c53) | `UnixFileLock`                                       | FileLock on Unix lets two processes hold one lock after another user removes the lock file |
+| [GHSA-57mc-wxv7-332q](https://github.com/advisories/GHSA-57mc-wxv7-332q) | `WindowsFileLock`                                    | Read-handle oplock stalls unrelated async tasks on Windows                                 |
+| [GHSA-5qxg-3g64-7g62](https://github.com/advisories/GHSA-5qxg-3g64-7g62) | `ReadWriteLock`                                      | Shared-directory entries delay read-write locks beyond timeout                             |
+| [GHSA-6hxh-7x44-pwfg](https://github.com/advisories/GHSA-6hxh-7x44-pwfg) | `SoftFileLock, MarkerSoftFileLock, or SoftFileLease` | Windows read-handle oplock holds stale soft-lock recovery past timeout                     |
+| [GHSA-6w8w-m5rc-xhvp](https://github.com/advisories/GHSA-6w8w-m5rc-xhvp) | `StrictSoftFileLock`                                 | Mixed strict and soft locks can overlap after foreign sentinel removal                     |
+| [GHSA-7mx6-8qvh-pvc4](https://github.com/advisories/GHSA-7mx6-8qvh-pvc4) | `SoftReadWriteLock`                                  | Linux overflow UID can admit attacker-owned lock trees                                     |
+| [GHSA-8f2v-28m2-26xx](https://github.com/advisories/GHSA-8f2v-28m2-26xx) | `StrictSoftFileLock`                                 | Temporary-directory exhaustion can expose files through strict lock publication            |
+| [GHSA-8gxc-gmm5-cjc4](https://github.com/advisories/GHSA-8gxc-gmm5-cjc4) | `asynchronous lock release`                          | Failed async release can unlock under a later holder                                       |
+| [GHSA-c7vg-7rqj-fjhq](https://github.com/advisories/GHSA-c7vg-7rqj-fjhq) | `AsyncSoftReadWriteLock`                             | Untrusted lock waits can stall release of private async locks                              |
+| [GHSA-cx2x-xp53-fq3w](https://github.com/advisories/GHSA-cx2x-xp53-fq3w) | `AsyncReadWriteLock`                                 | Failed async lock construction disables fork resets for other locks                        |
+| [GHSA-f37p-fqrx-f498](https://github.com/advisories/GHSA-f37p-fqrx-f498) | `StrictSoftFileLock`                                 | Read-only oplock can hold strict lock acquisition past its timeout                         |
+| [GHSA-f65c-c2qh-wf3m](https://github.com/advisories/GHSA-f65c-c2qh-wf3m) | `StrictSoftFileLock`                                 | Planted claims delay bounded StrictSoftFileLock acquires                                   |
+| [GHSA-fff3-xpx8-wvvv](https://github.com/advisories/GHSA-fff3-xpx8-wvvv) | `SoftReadWriteLock`                                  | SoftReadWriteLock admits overlapping writers after directory inode reuse                   |
+| [GHSA-fmp2-7mgr-gp5h](https://github.com/advisories/GHSA-fmp2-7mgr-gp5h) | `SoftFileLock, MarkerSoftFileLock, or SoftFileLease` | Planted Windows path prevents private soft-lock recovery                                   |
+| [GHSA-gqj6-5294-r46r](https://github.com/advisories/GHSA-gqj6-5294-r46r) | `StrictSoftFileLock`                                 | Strict soft lock can chmod unrelated directory                                             |
+| [GHSA-h4mc-mqxc-5vrm](https://github.com/advisories/GHSA-h4mc-mqxc-5vrm) | `SoftFileLock, MarkerSoftFileLock, or SoftFileLease` | Soft locks admit overlapping holders with a foreign procfs mount                           |
+| [GHSA-hjx8-83j4-9x3q](https://github.com/advisories/GHSA-hjx8-83j4-9x3q) | `ReadWriteLock`                                      | ReadWriteLock can delete a private file from a leftover SQLite journal                     |
+| [GHSA-j77v-qg7h-37qr](https://github.com/advisories/GHSA-j77v-qg7h-37qr) | `SoftReadWriteLock`                                  | SoftReadWriteLock timeout overrun on growing generation log                                |
+| [GHSA-jcqr-c9r9-vgjh](https://github.com/advisories/GHSA-jcqr-c9r9-vgjh) | `StrictSoftFileLock`                                 | Read-only local account can stall strict lock acquisition on Windows                       |
+| [GHSA-jw9g-h6rh-jp8v](https://github.com/advisories/GHSA-jw9g-h6rh-jp8v) | `SoftReadWriteLock`                                  | SoftReadWriteLock admits overlapping writers through a moved writable tree                 |
+| [GHSA-q5j8-xrw5-8mhf](https://github.com/advisories/GHSA-q5j8-xrw5-8mhf) | `StrictSoftFileLock`                                 | Writable strict sentinel can admit a soft lock beside its holder                           |
+| [GHSA-qg3h-xpfc-449f](https://github.com/advisories/GHSA-qg3h-xpfc-449f) | `ReadWriteLock`                                      | Crafted lock database delays free ReadWriteLock acquisition                                |
+| [GHSA-qhq2-c99f-cqjv](https://github.com/advisories/GHSA-qhq2-c99f-cqjv) | `StrictSoftFileLock`                                 | Read-only handles can strand strict lock claims on Windows                                 |
+| [GHSA-v72p-9mx4-gh3c](https://github.com/advisories/GHSA-v72p-9mx4-gh3c) | `ReadWriteLock`                                      | ReadWriteLock write holds overlap on read-only SQLite header                               |
+| [GHSA-vggp-mrgc-7g8j](https://github.com/advisories/GHSA-vggp-mrgc-7g8j) | `ReadWriteLock`                                      | ReadWriteLock write holds overlap after WAL header race                                    |
+| [GHSA-x3f4-g3q6-f985](https://github.com/advisories/GHSA-x3f4-g3q6-f985) | `SoftReadWriteLock`                                  | SoftReadWriteLock heartbeat overwrites victim-owned files after inode reuse                |
+
+Source references: [PyTorch's wrapper](https://github.com/pytorch/pytorch/blob/v2.14.0/torch/utils/_filelock.py),
+[compiler cache](https://github.com/pytorch/pytorch/blob/v2.14.0/torch/_inductor/runtime/caching/implementations.py),
+[cache path](https://github.com/pytorch/pytorch/blob/v2.14.0/torch/_inductor/runtime/cache_dir_utils.py),
+and filelock's [platform selection](https://github.com/tox-dev/filelock/blob/4.0.3/src/filelock/__init__.py)
+and [native Unix acquisition](https://github.com/tox-dev/filelock/blob/4.0.3/src/filelock/_unix.py).
+
+[PyPI records](https://pypi.org/pypi/filelock/4.3.0/json) date the 4.3.0 wheel to
+2026-11-22, so the common fix reaches the 30-day admission window on 2026-12-22.
+The narrower Unix fix, 4.2.12, was uploaded on 2026-11-18 and is also younger
+than 30 days at this review. With the affected APIs and attacker-controlled
+paths absent, retaining the aged dependency avoids fresh-code risk without
+accepting reachable harm. Review the official fixed release after December 22;
+reassess before enabling any listed API, shared untrusted lock directory, or
+multi-tenant compilation. No release-age exception or risk acceptance is added.
+
 ## Filelock reassessment (2026-12-04)
 
 Codex rechecked the eleven expired moderate/high assessments against the current

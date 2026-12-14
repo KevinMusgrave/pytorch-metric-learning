@@ -1,4 +1,3 @@
-from collections import defaultdict
 from collections.abc import Hashable, Iterator, Sequence
 
 import numpy as np
@@ -18,11 +17,18 @@ def as_label_list(labels: DatasetLabels) -> list[Hashable]:
     return list(labels)
 
 
-def indices_by_label(labels: Sequence[Hashable]) -> dict[Hashable, Tensor]:
-    groups = defaultdict(list)
+def grouped_indices(labels: Sequence[Hashable]) -> dict[Hashable, list[int]]:
+    groups: dict[Hashable, list[int]] = {}
     for index, label in enumerate(labels):
-        groups[label].append(index)
-    return {label: torch.tensor(indices) for label, indices in groups.items()}
+        groups.setdefault(label, []).append(index)
+    return groups
+
+
+def indices_by_label(labels: Sequence[Hashable]) -> dict[Hashable, Tensor]:
+    return {
+        label: torch.tensor(indices)
+        for label, indices in grouped_indices(labels).items()
+    }
 
 
 def shuffled[T](items: Sequence[T], generator: torch.Generator | None) -> list[T]:
@@ -50,6 +56,13 @@ class Rotation[T]:
 
 
 def choose(indices: Tensor, size: int, generator: torch.Generator | None) -> Tensor:
+    if size == 1:
+        return indices[torch.randint(len(indices), (1,), generator=generator)]
+    if size == 2 and len(indices) >= 1024:
+        first = torch.randint(len(indices), (1,), generator=generator)
+        second = torch.randint(len(indices) - 1, (1,), generator=generator)
+        positions = torch.cat((first, second + (second >= first)))
+        return indices[positions]
     if len(indices) >= size:
         return indices[torch.randperm(len(indices), generator=generator)[:size]]
     return indices[torch.randint(len(indices), (size,), generator=generator)]

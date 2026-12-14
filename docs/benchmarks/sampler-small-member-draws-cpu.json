@@ -1,0 +1,240 @@
+{
+  "base_commit": "58cb86ce263ce144995181dbebc6a6c3b2767805",
+  "python": "3.12.16",
+  "torch": "2.15.0+cpu",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "threads": 1,
+  "seeds": [
+    100,
+    101,
+    102
+  ],
+  "measurement": "Full sampler construction including label grouping; three alternating runs after one warm-up for each mode, in one process; no DataLoader or model training. Baseline choose is loaded unchanged from base_commit; only the module's imported choose function is switched. Randperm calls are instrumented in separate untimed constructions.",
+  "results": [
+    {
+      "sampler": "FixedSetOfPairs",
+      "members_per_class": 2,
+      "classes": 4,
+      "parameters": {
+        "num_pairs": 1000,
+        "batch_size": 64
+      },
+      "seconds": {
+        "baseline": [
+          0.015325585000027786,
+          0.015168994999839924,
+          0.01518151799973566
+        ],
+        "patched": [
+          0.01321929599998839,
+          0.013872982000066258,
+          0.014066010000078677
+        ]
+      },
+      "median_seconds": {
+        "baseline": 0.01518151799973566,
+        "patched": 0.013872982000066258
+      },
+      "speedup": 1.0943226192943343,
+      "randperm_work": {
+        "baseline": {
+          "calls": 1500,
+          "total_elements": 3000,
+          "largest_allocation_elements": 2
+        },
+        "patched": {
+          "calls": 500,
+          "total_elements": 1000,
+          "largest_allocation_elements": 2
+        }
+      }
+    },
+    {
+      "sampler": "FixedSetOfTriplets",
+      "members_per_class": 2,
+      "classes": 4,
+      "parameters": {
+        "num_triplets": 1000
+      },
+      "seconds": {
+        "baseline": [
+          0.021547969000039302,
+          0.022131148999960715,
+          0.021505916999558394
+        ],
+        "patched": [
+          0.019064511999658862,
+          0.042159140999956435,
+          0.020551576999878307
+        ]
+      },
+      "median_seconds": {
+        "baseline": 0.021547969000039302,
+        "patched": 0.020551576999878307
+      },
+      "speedup": 1.04848250818742,
+      "randperm_work": {
+        "baseline": {
+          "calls": 2000,
+          "total_elements": 4000,
+          "largest_allocation_elements": 2
+        },
+        "patched": {
+          "calls": 1000,
+          "total_elements": 2000,
+          "largest_allocation_elements": 2
+        }
+      }
+    },
+    {
+      "sampler": "FixedSetOfPairs",
+      "members_per_class": 256,
+      "classes": 4,
+      "parameters": {
+        "num_pairs": 1000,
+        "batch_size": 64
+      },
+      "seconds": {
+        "baseline": [
+          0.01934244399990348,
+          0.017874365999887232,
+          0.018490910999844345
+        ],
+        "patched": [
+          0.014934329999960028,
+          0.014678117000130442,
+          0.04779705000009926
+        ]
+      },
+      "median_seconds": {
+        "baseline": 0.018490910999844345,
+        "patched": 0.014934329999960028
+      },
+      "speedup": 1.2381480119894122,
+      "randperm_work": {
+        "baseline": {
+          "calls": 1500,
+          "total_elements": 384000,
+          "largest_allocation_elements": 256
+        },
+        "patched": {
+          "calls": 500,
+          "total_elements": 128000,
+          "largest_allocation_elements": 256
+        }
+      }
+    },
+    {
+      "sampler": "FixedSetOfTriplets",
+      "members_per_class": 256,
+      "classes": 4,
+      "parameters": {
+        "num_triplets": 1000
+      },
+      "seconds": {
+        "baseline": [
+          0.025234982000256423,
+          0.04111471200030792,
+          0.030188091000127315
+        ],
+        "patched": [
+          0.021583678999832046,
+          0.022198409999873547,
+          0.022245586000281037
+        ]
+      },
+      "median_seconds": {
+        "baseline": 0.030188091000127315,
+        "patched": 0.022198409999873547
+      },
+      "speedup": 1.3599213187025234,
+      "randperm_work": {
+        "baseline": {
+          "calls": 2000,
+          "total_elements": 512000,
+          "largest_allocation_elements": 256
+        },
+        "patched": {
+          "calls": 1000,
+          "total_elements": 256000,
+          "largest_allocation_elements": 256
+        }
+      }
+    },
+    {
+      "sampler": "FixedSetOfPairs",
+      "members_per_class": 10000,
+      "classes": 4,
+      "parameters": {
+        "num_pairs": 1000,
+        "batch_size": 64
+      },
+      "seconds": {
+        "baseline": [
+          0.11944013300035294,
+          0.151491237999835,
+          0.14029361900020376
+        ],
+        "patched": [
+          0.03844342200000028,
+          0.02403359499976432,
+          0.05541069599985349
+        ]
+      },
+      "median_seconds": {
+        "baseline": 0.14029361900020376,
+        "patched": 0.03844342200000028
+      },
+      "speedup": 3.649353041469688,
+      "randperm_work": {
+        "baseline": {
+          "calls": 1500,
+          "total_elements": 15000000,
+          "largest_allocation_elements": 10000
+        },
+        "patched": {
+          "calls": 0,
+          "total_elements": 0,
+          "largest_allocation_elements": 0
+        }
+      }
+    },
+    {
+      "sampler": "FixedSetOfTriplets",
+      "members_per_class": 10000,
+      "classes": 4,
+      "parameters": {
+        "num_triplets": 1000
+      },
+      "seconds": {
+        "baseline": [
+          0.14212398700010453,
+          0.14206816200021422,
+          0.14907547599977988
+        ],
+        "patched": [
+          0.03326349200006007,
+          0.03655389599998671,
+          0.03718402399999832
+        ]
+      },
+      "median_seconds": {
+        "baseline": 0.14212398700010453,
+        "patched": 0.03655389599998671
+      },
+      "speedup": 3.888066733027752,
+      "randperm_work": {
+        "baseline": {
+          "calls": 2000,
+          "total_elements": 20000000,
+          "largest_allocation_elements": 10000
+        },
+        "patched": {
+          "calls": 0,
+          "total_elements": 0,
+          "largest_allocation_elements": 0
+        }
+      }
+    }
+  ]
+}

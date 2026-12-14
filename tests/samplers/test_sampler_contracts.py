@@ -64,6 +64,21 @@ class TestSamplerContracts(unittest.TestCase):
 
         self.assertEqual(draw(labels), draw(labels.tolist()))
 
+    def test_python_hierarchy_keeps_distinct_integer_ids(self):
+        first = 2**63
+        for rows in (
+            [[0, first], [1, first], [0, first + 1], [1, first + 1]],
+            [[first, 0], [first + 1, 0], [first, 1], [first + 1, 1]],
+        ):
+            with self.subTest(rows=rows):
+                sampler = HierarchicalSampler(
+                    rows, batch_size=4, samples_per_class=1, batches_per_super_tuple=2
+                )
+                self.assertEqual(len(sampler), 2)
+                self.assertEqual(
+                    [sorted(batch) for batch in sampler], [list(range(4))] * 2
+                )
+
     def test_sampler_label_shapes(self):
         for invalid in [np.array(1), torch.zeros(3, 1)]:
             with self.assertRaisesRegex(ValueError, "one-dimensional"):

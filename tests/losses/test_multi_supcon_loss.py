@@ -295,10 +295,13 @@ class TestMultiSupConLoss(unittest.TestCase):
         with self.assertRaises(ValueError):
             loss(embeddings, labels.to("meta"))
 
-    def test_loss_dtype_follows_embeddings(self):
+    def test_loss_keeps_accumulation_dtype(self):
         for dtype in TEST_DTYPES:
             embeddings, labels = self.inputs(dtype)
-            self.assertEqual(MultiSupConLoss()(embeddings, labels).dtype, dtype)
+            self.assertEqual(
+                MultiSupConLoss()(embeddings, labels).dtype,
+                torch.promote_types(dtype, torch.float32),
+            )
 
     def test_unsupported_wrappers_reject_label_sets(self):
         embeddings, labels = self.inputs(torch.float32)

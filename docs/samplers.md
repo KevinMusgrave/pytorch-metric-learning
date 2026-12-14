@@ -44,11 +44,21 @@ and examples independently for each batch, with replacement across batches, so
 its iterators are not epochs. A class with fewer members than requested is
 sampled with replacement within its batch.
 
+Fixed-pair, fixed-triplet, and hierarchical sampling draw one member directly
+and draw two distinct members from large classes without permuting the entire
+class. Member choices remain uniform, with replacement only when the class is
+too small. Seeded runs remain reproducible within this implementation, but
+their exact sequences differ from earlier versions.
+
 ## MPerClassSampler
 
 Yields batches of `batch_size // m` different classes with `m` indices per
 class, grouped by class. For example, `batch_size=100` and `m=5` gives 20
 classes with 5 samples each in every batch.
+
+Construction groups dataset indices in Python lists, without allocating a
+temporary tensor for every class. This reduces setup work on datasets with
+many classes and few examples per class.
 
 ```python
 sampler = samplers.MPerClassSampler(labels, m=4, batch_size=32)
@@ -139,8 +149,9 @@ samplers.HierarchicalSampler(
 
 **Parameters**:
 
-- **labels**: A two-dimensional array of integer labels with one row per dataset
-  item and one column per hierarchy level.
+- **labels**: A two-dimensional array or sequence of integer labels with one row
+  per dataset item and one column per hierarchy level. Python integer IDs remain
+  distinct even when a row mixes small integers with unsigned 64-bit IDs.
 - **batch_size**: The number of indices per batch. It must be positive and a
   multiple of `super_classes_per_batch`, and `batch_size // super_classes_per_batch`
   must be a multiple of `samples_per_class`; otherwise construction raises
@@ -203,6 +214,12 @@ Negative class pairs are drawn uniformly without constructing a permutation of
 every class for each pair. The generator still controls all sampling, but the
 exact seeded sequence differs from the earlier permutation-based algorithm.
 
+For classes with 10,000 members, a CPU construction benchmark of 1,000 pairs
+reduced the median time from 140.29 ms to 38.44 ms by avoiding member
+permutations. See the [raw measurements](benchmarks/sampler-small-member-draws-cpu.json)
+for the environment, small-class controls, and operation counts. This measures
+sampler construction, not training throughput.
+
 The pairs are drawn once, in `sampler.fixed_set_of_pairs`, a `(num_pairs, 2)`
 index tensor. Each iterator yields them in a new random order. Each batch is a
 list `[first_0, second_0, first_1, second_1, ...]`, so a pair is never split, and
@@ -262,6 +279,11 @@ anchor equal to its positive. Construction raises `ValueError` when
 The two classes are drawn uniformly without constructing a full class
 permutation for every triplet. The generator still controls all sampling, but
 the exact seeded sequence differs from the earlier permutation-based algorithm.
+
+For classes with 10,000 members, the same
+[CPU benchmark](benchmarks/sampler-small-member-draws-cpu.json) reduced
+construction of 1,000 triplets from 142.12 ms to 36.55 ms. It removes
+20 million permuted member indices from that construction.
 
 The triplets are drawn once, when the sampler is created; each iterator yields
 them in a new random order as consecutive `(anchor, positive, negative)` index

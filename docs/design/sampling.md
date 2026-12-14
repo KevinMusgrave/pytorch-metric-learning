@@ -16,6 +16,8 @@ batches.
 
 An M-per-class sampler preserves its batch label counts in every batch and
 repeats examples within a batch only when a class has fewer than M members.
+Its rotations use Python lists directly. Only fixed pairs and triplets need
+the flat index groups converted to tensors for tensor indexing.
 Balance and coverage conflict: with unequal class sizes, equal class counts per
 batch cannot visit every example once. Balance wins. Classes and each class's
 examples rotate through shuffled passes, which keeps counts within one of each
@@ -24,7 +26,11 @@ provable result: every example at least once, and exactly once for equal class
 sizes that divide evenly. Weighting classes by size would spend fewer batches
 on small classes, but drops the equal class counts callers choose this sampler
 for. Hierarchical sampling uses the provided label columns to balance the
-requested levels and keeps independent draws. These are behavior contracts,
+requested levels and keeps independent draws. Python rows use an object array
+for column selection because NumPy may infer float64 for a mixture of small
+integers and unsigned 64-bit IDs. Rounding can then merge entire classes.
+Typed arrays and tensors already have a dtype and keep it.
+These are behavior contracts,
 independent of a training framework. Fixed triplets preserve the
 anchor/positive/negative label relation.
 Their consecutive triples map directly to an `indices_tuple` through
@@ -45,6 +51,23 @@ at most 1024 avoids a full C-element permutation for each tuple without
 materializing all class-pair choices at once. Member selection and tuple
 ordering keep their existing rules; the random stream is reproducible with the
 new algorithm but is not the same stream as the prior implementation.
+
+Member selection has a separate cost from class selection. Selecting one or
+two members from a class of size M previously constructed an M-element
+permutation for every draw. A single member now uses one uniform integer draw.
+For two members from classes of at least 1024, two integer draws use the same
+exclusion mapping as class-pair selection, so each ordered pair has probability
+1 / (M * (M - 1)). Smaller two-member draws retain the permutation because its
+lower operator overhead wins for small classes; draws of more than two members
+and replacement behavior are unchanged. The common helper also serves
+hierarchical sampling, without changing its batch or class balance rules.
+
+The [construction measurements](../benchmarks/sampler-small-member-draws-cpu.json)
+include label grouping, small-class controls, and separate counts of permutation
+work. At 10,000 members per class, constructing 1,000 fixed pairs and triplets
+uses no member permutations instead of 15 million and 20 million permuted
+indices, respectively. Seeded sequences change, while equal seeds still replay
+the complete construction and iteration.
 
 Mining-weighted sampling belongs to the executable recipe in
 `docs/recipes/mining_weights.py`: callers compute embeddings, the numerical

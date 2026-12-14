@@ -50,14 +50,18 @@ class HistogramLoss(BaseMetricLossFunction):
     ) -> LossDict:
         _common.labels_or_indices_tuple_required(labels, indices_tuple)
         _common.ref_not_supported(ref_emb)
-        anchor_idx, positive_idx, negative_idx = indexing.convert_to_triplets(
-            indices_tuple, labels, ref_labels, t_per_anchor="all"
+        pos_anchors, positives, neg_anchors, negatives = indexing.convert_to_pairs(
+            indices_tuple, labels, ref_labels
         )
-        if len(anchor_idx) == 0:
+        keep_pos = torch.isin(pos_anchors, neg_anchors)
+        keep_neg = torch.isin(neg_anchors, pos_anchors)
+        pos_anchors, positives = pos_anchors[keep_pos], positives[keep_pos]
+        neg_anchors, negatives = neg_anchors[keep_neg], negatives[keep_neg]
+        if len(pos_anchors) == 0:
             return {}
         mat = _common.resolve_matrix(self.distance, embeddings, None, mat)
-        ap_dists = mat[_unique_pairs(anchor_idx, positive_idx)]
-        an_dists = mat[_unique_pairs(anchor_idx, negative_idx)]
+        ap_dists = mat[_unique_pairs(pos_anchors, positives)]
+        an_dists = mat[_unique_pairs(neg_anchors, negatives)]
         p_pos = self.compute_density(ap_dists)
         phi = torch.cumsum(p_pos, dim=0)
         p_neg = self.compute_density(an_dists)

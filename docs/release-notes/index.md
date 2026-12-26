@@ -1,5 +1,14 @@
 # Release notes
 
+## Unreleased
+
+- With `ref_includes_query=True`, [`AccuracyCalculator`](../accuracy_calculation.md#getting-accuracy)
+  raises `ValueError` for a short reference or a prefix whose embeddings or
+  labels differ even slightly from the query. Previously, a nearly equal label
+  could cause a query with a valid neighbor to be excluded from the metrics.
+
+## Releases
+
 - [3.0.7](3.0.7.md)
 - [3.0.6](3.0.6.md)
 - [3.0.5](3.0.5.md)

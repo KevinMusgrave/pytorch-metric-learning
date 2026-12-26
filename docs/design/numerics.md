@@ -299,6 +299,14 @@ keeps it: TF32 rounding made identical BF16 rows report a distance of 0.0292. Th
 preserve their existing numerical behavior and do not change global precision settings.
 Other norms and matrices with at most 25 rows on each side also keep the direct kernel.
 
+For float32 and float64, Euclidean self-comparisons with more than 25 rows
+also need the diagonal correction. Rounding in the matrix product can leave
+a positive distance even when both operands are the same row. Tensor identity
+after preparation proves the diagonal is zero without inspecting device data.
+Writing a new result with `diagonal_scatter` costs one matrix but preserves
+the distances saved for backward. These dtypes retain the ordinary
+`torch.cdist` calculation for all other entries, without a host-side screen.
+
 `LargeMarginSoftmaxLoss` and `SphereFaceLoss` widen low-precision inputs before
 taking magnitude norms, and keep magnitude products and scaling in float32
 until the completed logits are converted to their existing result dtype.

@@ -43,14 +43,14 @@ class Rotation[T]:
         self.pending: list[T] = []
 
     def take(self, size: int) -> list[T]:
+        if len(self.items) == 1:
+            return [self.items[0]] * size
         taken: list[T] = []
         while len(taken) < size:
             if not self.pending:
-                self.pending = sorted(
-                    shuffled(self.items, self.generator),
-                    key=set(taken).__contains__,
-                    reverse=True,
-                )
+                self.pending = shuffled(self.items, self.generator)
+                if 0 < len(taken) < len(self.items):
+                    self.pending.sort(key=set(taken).__contains__, reverse=True)
             taken.append(self.pending.pop())
         return taken
 

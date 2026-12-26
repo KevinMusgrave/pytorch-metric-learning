@@ -60,7 +60,10 @@ class LpDistance(BaseDistance):
             if self.normalize_embeddings:
                 return mat.to(query_emb.dtype)
             return mat
-        return torch.cdist(query_emb, ref_emb, p=self.p)
+        mat = torch.cdist(query_emb, ref_emb, p=self.p)
+        if self.p == 2 and query_emb is ref_emb and query_emb.shape[0] > 25:
+            mat = mat.diagonal_scatter(torch.zeros_like(mat.diagonal()))
+        return mat
 
     def pairwise_distance(self, query_emb: Tensor, ref_emb: Tensor) -> Tensor:
         dtype = accumulation_dtype(query_emb.dtype)

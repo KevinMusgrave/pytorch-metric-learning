@@ -1,5 +1,12 @@
 # Release notes
 
+## Unreleased
+
+- `LpDistance` keeps the Euclidean self-distance diagonal exactly zero for
+  float32 and float64 batches larger than 25 rows.
+
+## Releases
+
 - [3.0.6](3.0.6.md)
 - [3.0.5](3.0.5.md)
 - [3.0.4](3.0.4.md)

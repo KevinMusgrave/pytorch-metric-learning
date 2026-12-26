@@ -235,3 +235,26 @@ def test_duplicate_rows_remain_zero_with_reduced_matmul_precision(precision):
         assert torch.count_nonzero(gradient) == 0
     finally:
         torch.set_float32_matmul_precision(previous)
+
+
+@pytest.mark.parametrize("dtype", [torch.float32, torch.float64])
+@pytest.mark.parametrize("normalize", [True, False])
+def test_large_self_distance_diagonal(dtype, normalize):
+    rows = torch.randn(32, 17, generator=torch.Generator().manual_seed(42), dtype=dtype)
+    query = rows.to(TEST_DEVICE).requires_grad_()
+    reference = rows.double().requires_grad_()
+    expected_rows = torch.nn.functional.normalize(reference) if normalize else reference
+    expected = torch.linalg.vector_norm(
+        expected_rows[:, None] - expected_rows[None, :], dim=-1
+    )
+    distance = LpDistance(normalize_embeddings=normalize)
+    matrix = distance(query)
+    assert torch.count_nonzero(matrix.diagonal()) == 0
+    torch.testing.assert_close(matrix, expected.to(query), rtol=1e-5, atol=1e-6)
+    actual_grad = torch.autograd.grad(matrix.sum(), query)[0]
+    expected_grad = torch.autograd.grad(expected.sum(), reference)[0]
+    torch.testing.assert_close(
+        actual_grad, expected_grad.to(query), rtol=1e-5, atol=1e-5
+    )
+    other = query.detach().roll(1, 0)
+    assert torch.all(distance(query, other).diagonal() > 0)

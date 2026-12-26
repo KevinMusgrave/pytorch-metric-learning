@@ -18,6 +18,12 @@ An M-per-class sampler preserves its batch label counts in every batch and
 repeats examples within a batch only when a class has fewer than M members.
 Its rotations use Python lists directly. Only fixed pairs and triplets need
 the flat index groups converted to tensors for tensor indexing.
+If a draw starts partway through a shuffled pass, the first refill puts
+unseen members first. After a full pass, all members have the same priority.
+Keeping the shuffled order then avoids rescanning a growing list of draws
+and preserves the random stream. A one-member permutation consumes no
+random numbers, so a singleton can be repeated directly.
+
 Balance and coverage conflict: with unequal class sizes, equal class counts per
 batch cannot visit every example once. Balance wins. Classes and each class's
 examples rotate through shuffled passes, which keeps counts within one of each

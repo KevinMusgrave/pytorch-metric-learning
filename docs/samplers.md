@@ -101,6 +101,10 @@ every iterator, at every batch:
 - An example appears at most once more than any other example of its class.
 - A batch repeats an example only when its class has fewer than `m` examples.
 
+When a small class has to repeat many times in one batch, only the first
+pass that crosses a rotation boundary needs to prioritize unseen examples.
+Subsequent full passes use the shuffled order directly.
+
 With the default `num_batches`, every example appears at least once per
 iterator. Each example appears exactly once when all classes have the same size,
 `m` divides that size, and `batch_size // m` divides the number of classes.

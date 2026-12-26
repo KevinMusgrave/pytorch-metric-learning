@@ -123,6 +123,23 @@ class TestMPerClassSampler(unittest.TestCase):
             twos = sorted(batch.count(i) for i in (5, 6))
             self.assertEqual(twos, [1, 2])
 
+    def test_oversampling_spans_many_rotations_and_a_partial_tail(self):
+        labels = [0, 1, 1, 1]
+        batches = MPerClassSampler(
+            labels,
+            m=1024,
+            batch_size=2048,
+            num_batches=3,
+            generator=torch.Generator().manual_seed(17),
+        )
+        totals: Counter[int] = Counter()
+        for batch in batches:
+            counts = Counter(batch)
+            self.assertEqual(counts[0], 1024)
+            self.assertEqual(sorted(counts[i] for i in (1, 2, 3)), [341, 341, 342])
+            totals.update(batch)
+        self.assertEqual([totals[i] for i in (1, 2, 3)], [1024] * 3)
+
     def test_iterators_are_independent_draws(self):
         generator = torch.Generator().manual_seed(0)
         labels = torch.arange(8).repeat_interleave(8)

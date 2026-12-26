@@ -251,7 +251,11 @@ with `torch.cdist`. With `normalize_embeddings=True` the result is cast back;
 otherwise it
 [stays in float32](#calling-a-distance).
 
-Since version 3.0.1, eager Euclidean calls (`p=2`) with more than 25 query or
+For float32 and float64 Euclidean self-comparisons, the diagonal is exactly
+zero even when PyTorch computes distances using a matrix product. This applies
+when the reference is omitted or the same tensor is passed twice.
+
+For float16 and bfloat16 inputs, eager Euclidean calls (`p=2`) with more than 25 query or
 reference rows first use the matrix-product calculation when float32 matmul
 precision is `"highest"`. A numerical screen checks for cancellation or
 nonfinite distances. If any pair is unsafe, the whole call uses the direct

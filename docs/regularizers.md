@@ -111,6 +111,10 @@ are very close together: the loss for class `i` is its largest similarity to
 another class vector. With fewer than two vectors, it returns a differentiable
 zero connected to the input, since there is no other class vector to penalize.
 
+Under autocast, the similarities use the autocast dtype even when the class
+vectors are float32, so the loss and the choice of nearest class vector have
+that dtype's precision. Gradients keep the class vectors' dtype.
+
 ```python {.signature}
 regularizers.RegularFaceRegularizer(**options)
 ```

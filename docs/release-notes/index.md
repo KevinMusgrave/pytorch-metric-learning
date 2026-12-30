@@ -1,5 +1,12 @@
 # Release notes
 
+## Unreleased
+
+- `RegularFaceRegularizer` no longer raises `RuntimeError` under float16 or
+  bfloat16 autocast with float32 class weights or embeddings.
+
+## Releases
+
 - [3.0.7](3.0.7.md)
 - [3.0.6](3.0.6.md)
 - [3.0.5](3.0.5.md)

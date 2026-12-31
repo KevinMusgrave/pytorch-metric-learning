@@ -821,6 +821,12 @@ still produces an empty or zero input gradient. The distance runs first to
 preserve its input validation. Two or more centers retain the existing
 nearest-neighbor objective, including negative similarities.
 
+The diagonal is excluded from the nearest-neighbor search with negative infinity.
+The finite minimum of the input dtype does not fit when autocast returns the
+similarity matrix in float16 or bfloat16 for float32 weights, and filling it
+raised an overflow error. Negative infinity is representable in every floating
+dtype, so the exclusion does not depend on which dtype the distance returns.
+
 ## ArcFace linear-branch gradients
 
 ArcFace's monotonic continuation is linear in the target cosine. Reconstructing

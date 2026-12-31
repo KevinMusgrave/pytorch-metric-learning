@@ -6,6 +6,8 @@
   raises `ValueError` for a short reference or a prefix whose embeddings or
   labels differ even slightly from the query. Previously, a nearly equal label
   could cause a query with a valid neighbor to be excluded from the metrics.
+- `RegularFaceRegularizer` no longer raises `RuntimeError` under float16 or
+  bfloat16 autocast with float32 class weights or embeddings.
 
 ## Releases
 

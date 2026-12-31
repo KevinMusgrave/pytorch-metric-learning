@@ -179,6 +179,37 @@ class TestEmbeddingsComeFromSameSource(unittest.TestCase):
         accuracies = AC.get_accuracy(emb, labels)
         self.assertTrue(np.isclose(accuracies["precision_at_1"], 0.5, rtol=0.1))
 
+    def test_self_search_rejects_inexact_or_incomplete_prefixes(self):
+        calculator = accuracy_calculator.AccuracyCalculator(include=("precision_at_1",))
+        query = torch.tensor([[1.0], [2.0], [3.0]])
+        labels = torch.tensor([1.0, 2.0, 3.0])
+        reference = torch.cat([query, query + 0.25])
+        reference_labels = labels.repeat(2)
+        shifted = torch.nextafter(reference, reference + 1)
+        relabeled = torch.cat([torch.nextafter(labels, labels + 1), labels])
+
+        for case, vectors, classes in (
+            ("embedding", shifted, reference_labels),
+            ("label", reference, relabeled),
+            ("short reference", query[:2], labels[:2]),
+        ):
+            with (
+                self.subTest(case=case),
+                self.assertRaisesRegex(ValueError, "ref_includes_query"),
+            ):
+                calculator.get_accuracy(
+                    query, labels, vectors, classes, ref_includes_query=True
+                )
+
+        scores = calculator.get_accuracy(
+            query,
+            labels.long(),
+            reference.double(),
+            reference_labels,
+            ref_includes_query=True,
+        )
+        self.assertEqual(scores["precision_at_1"], 1.0)
+
     def test_query_within_reference(self):
         query = torch.tensor([0, 10, 20]).unsqueeze(1)
         ref = torch.tensor([0, 5, 10, 15, 20]).unsqueeze(1)

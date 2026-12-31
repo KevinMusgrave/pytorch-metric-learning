@@ -125,9 +125,10 @@ NaN when no query has a relevant reference. Metrics are computed under
   `len(query)` rows of `reference` and `reference_labels`, for example
   `reference = torch.cat([query, gallery])`. Each query's own row is then
   excluded from its neighbors and from its relevant count. The calculator
-  checks this layout and raises `ValueError` if those rows do not equal the
-  query and its labels; a query that is an arbitrary subset of the reference is
-  not supported. Set it to `False` when the reference is a separate set.
+  checks that the prefix and the query have the same shapes and values,
+  including the labels. This comparison uses no floating-point tolerance.
+  A mismatch raises `ValueError` before the search. An arbitrary subset of
+  the reference is unsupported. Set the flag to `False` for a separate set.
 - **include**: Metric names to compute in this call. It must be a subset of the
   metrics selected at construction; otherwise `ValueError` is raised. If empty,
   all selected metrics are computed.

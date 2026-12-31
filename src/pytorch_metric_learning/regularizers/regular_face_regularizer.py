@@ -20,7 +20,7 @@ class RegularFaceRegularizer(BaseRegularizer):
         if cos.shape[1] < 2:
             return {}
         with torch.no_grad():
-            others = cos.detach().clone().fill_diagonal_(_common.neg_inf(x.dtype))
+            others = cos.detach().clone().fill_diagonal_(-torch.inf)
             nearest = others.argmax(dim=1, keepdim=True)
         losses = cos.gather(1, nearest).squeeze(1)
         return {"loss": {"losses": losses, "indices": _common.arange_like(x)}}

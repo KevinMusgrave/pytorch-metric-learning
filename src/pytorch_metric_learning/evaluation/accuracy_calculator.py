@@ -529,8 +529,8 @@ class AccuracyCalculator:
         if not (torch.isfinite(query).all() and torch.isfinite(reference).all()):
             raise ValueError("query and reference embeddings must be finite")
         if ref_includes_query and not (
-            torch.allclose(query, reference[: len(query)])
-            and _labels_equal(query_labels, reference_labels[: len(query_labels)])
+            torch.equal(query, reference[: len(query)])
+            and torch.equal(query_labels, reference_labels[: len(query_labels)])
         ):
             raise ValueError(
                 "When ref_includes_query is True, the first len(query) rows of "
@@ -649,10 +649,3 @@ def _embedding_pair(
 
 def _host_arrays(*values: ArrayLike) -> list[np.ndarray]:
     return [torch.as_tensor(value).cpu().numpy() for value in values]
-
-
-def _labels_equal(x: Tensor, y: Tensor) -> bool:
-    if x.is_floating_point() or y.is_floating_point():
-        dtype = torch.promote_types(x.dtype, y.dtype)
-        return torch.allclose(x.to(dtype), y.to(dtype))
-    return torch.equal(x, y)

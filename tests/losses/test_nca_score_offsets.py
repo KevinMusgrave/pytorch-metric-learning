@@ -154,3 +154,82 @@ def test_nca_scales_opposite_finite_extremes_without_losing_candidates(scale):
     torch.testing.assert_close(actual.double(), expected, rtol=2e-6, atol=1e-7)
     gradient = torch.autograd.grad(actual, matrix)[0]
     assert torch.isfinite(gradient).all()
+
+
+@pytest.mark.parametrize("dtype,gap", [(torch.float32, 20.0), (torch.float64, 40.0)])
+def test_nca_small_penalty_counts_in_nonzero_average(dtype, gap):
+    scores = torch.tensor(
+        [[0.0, -gap], [0.0, 0.0]], device=TEST_DEVICE, dtype=dtype, requires_grad=True
+    )
+    objective = losses.NCALoss(
+        distance=distances.DotProductSimilarity(normalize_embeddings=False),
+        reducer=reducers.AvgNonZeroReducer(),
+    )
+    query = scores.new_zeros(2, 1)
+    actual = objective(
+        query,
+        torch.tensor([0, 0], device=TEST_DEVICE),
+        ref_emb=query.clone(),
+        ref_labels=torch.tensor([0, 1], device=TEST_DEVICE),
+        mat=scores,
+    )
+    expected = (math.log1p(math.exp(-gap)) + math.log(2)) / 2
+    p = 1 / (1 + math.exp(gap))
+    gradient = scores.new_tensor([[-p / 2, p / 2], [-0.25, 0.25]])
+    torch.testing.assert_close(actual, scores.new_tensor(expected))
+    torch.testing.assert_close(
+        torch.autograd.grad(actual, scores)[0], gradient, rtol=2e-6, atol=0
+    )
+
+
+def test_nca_distant_positives_share_the_gradient():
+    scores = torch.tensor(
+        [[0.0, 1.0, 1e8]], device=TEST_DEVICE, dtype=torch.float32, requires_grad=True
+    )
+    actual = losses.NCALoss(
+        distance=distances.DotProductSimilarity(normalize_embeddings=False)
+    )(
+        scores.new_zeros(1, 1),
+        torch.tensor([0], device=TEST_DEVICE),
+        ref_emb=scores.new_zeros(3, 1),
+        ref_labels=torch.tensor([0, 0, 1], device=TEST_DEVICE),
+        mat=scores,
+    )
+    p = 1 / (1 + math.e)
+    torch.testing.assert_close(
+        torch.autograd.grad(actual, scores)[0], scores.new_tensor([[-p, p - 1, 1.0]])
+    )
+
+
+def test_proxy_nca_retains_small_probability_of_the_other_class():
+    query = torch.ones((1, 1), device=TEST_DEVICE, requires_grad=True)
+    objective = losses.ProxyNCALoss(
+        2, 1, distance=distances.DotProductSimilarity(normalize_embeddings=False)
+    ).to(TEST_DEVICE)
+    with torch.no_grad():
+        objective.weight.copy_(query.new_tensor([[0.0], [-20.0]]))
+    actual = objective(query, torch.tensor([0], device=TEST_DEVICE))
+    p = 1 / (1 + math.exp(20))
+    torch.testing.assert_close(
+        actual, query.new_tensor(math.log1p(math.exp(-20))), rtol=2e-6, atol=0
+    )
+    grad_query, grad_weight = torch.autograd.grad(actual, (query, objective.weight))
+    torch.testing.assert_close(grad_query, -20 * p * query, rtol=2e-6, atol=0)
+    torch.testing.assert_close(
+        grad_weight, query.new_tensor([[-p], [p]]), rtol=2e-6, atol=0
+    )
+
+
+def test_nca_all_positive_rows_have_zero_loss_and_gradient():
+    scores = torch.tensor(
+        [[1.0, 2.0], [3.0, 4.0]], device=TEST_DEVICE, requires_grad=True
+    )
+    actual = losses.NCALoss()(
+        scores.new_zeros(2, 1),
+        torch.zeros(2, device=TEST_DEVICE, dtype=torch.long),
+        mat=scores,
+    )
+    assert actual.item() == 0.0
+    torch.testing.assert_close(
+        torch.autograd.grad(actual, scores)[0], torch.zeros_like(scores)
+    )

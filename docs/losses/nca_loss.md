@@ -21,10 +21,12 @@ Here $\mathbf{r}_j$ are the reference embeddings, $R_i$ is the set of references
 **Implementation notes**: Without `ref_emb`, the references are the other
 embeddings in the batch, so $R_i$ excludes $i$ itself, as in the paper's
 $p_{ii} = 0$. With `ref_emb`, $R_i$ is every reference row. A query is valid
-when it has at least one positive reference; other queries are skipped. The
-loss is computed in log space as
-$\log \sum_{k \in R_i} e^{\cdot} - \log \sum_{j \in C_i} e^{\cdot}$, so the loss
-and its gradient stay finite when the individual $p_{ij}$ underflow. float16 and bfloat16 inputs accumulate in float32. With a
+when it has at least one positive reference; other queries are skipped. Let $P$ and $N$ denote the total exponential
+mass of the positive and negative references. The implementation computes
+$\operatorname{softplus}(\log N - \log P)$, centering each group separately.
+This preserves small positive penalties when the positive probability rounds
+to one. Queries with only positive references contribute zero. Float16 and
+bfloat16 inputs accumulate in float32. With a
 similarity distance, the exponents are $s \cdot \mathrm{sim}(\mathbf{x}_i,
 \mathbf{r}_j)$. The default distance L2-normalizes the embeddings.
 

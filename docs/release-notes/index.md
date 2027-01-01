@@ -1,5 +1,13 @@
 # Release notes
 
+## Unreleased
+
+- NCALoss and ProxyNCALoss retain small positive penalties near convergence.
+  With AvgNonZeroReducer, those terms count toward the average. Distant
+  positive references also retain their relative gradient contributions.
+
+## Releases
+
 - [3.0.8](3.0.8.md)
 - [3.0.7](3.0.7.md)
 - [3.0.6](3.0.6.md)

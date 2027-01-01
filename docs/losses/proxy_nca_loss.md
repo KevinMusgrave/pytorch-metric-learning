@@ -17,9 +17,10 @@ Here $\mathbf{p}_z$ is the proxy of class $z$, $d$ is the squared Euclidean dist
 
 **Implementation notes**: The denominator sums over every proxy, including the
 target proxy, so the loss is the softmax cross-entropy over proxies. The paper's
-equation excludes the target proxy from the denominator. The loss is computed
-in log space with log-sum-exp; float16 and bfloat16 inputs accumulate in
-float32. With a similarity distance, the exponents are $s \cdot
+equation excludes the target proxy from the denominator. As in [NCALoss](nca_loss.md), the implementation computes
+the softplus of the log mass of other proxies minus the target logit. This
+retains small penalties for well-separated proxies. Float16 and bfloat16 inputs
+accumulate in float32. With a similarity distance, the exponents are $s \cdot
 \mathrm{sim}(\mathbf{x}_i, \mathbf{p}_z)$. One proxy per class and normalized
 embeddings and proxies are the paper's settings and the defaults here.
 

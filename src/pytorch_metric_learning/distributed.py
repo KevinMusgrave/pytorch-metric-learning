@@ -6,6 +6,7 @@ from torch import Tensor
 from torch.distributed import _functional_collectives
 
 from .losses import BaseMetricLossFunction, CrossBatchMemory, MultipleLosses
+from .losses.multiple_losses import _loss_excluding_self
 from .miners import BaseMiner
 from .types import DistributedObjective, IndicesTuple, MetricLoss, PairIndices
 from .utils import _common, indexing
@@ -305,7 +306,18 @@ class DistributedLossWrapper(torch.nn.Module):
             indices_tuple = _local_anchor_pairs(
                 labels, all_ref.labels, query.offset, remove_self=reference is None
             )
-        local = loss(emb, labels, indices_tuple, all_ref.embeddings, all_ref.labels)
+        self_idx = None
+        if reference is None:
+            self_idx = _common.arange_like(emb) + query.offset
+        local = _loss_excluding_self(
+            loss,
+            emb,
+            labels,
+            indices_tuple,
+            all_ref.embeddings,
+            all_ref.labels,
+            self_idx,
+        )
         return local * len(sizes)
 
     def memory_loss(

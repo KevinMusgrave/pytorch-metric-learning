@@ -7,7 +7,7 @@ from torch import Tensor
 from ..miners import BaseMiner
 from ..types import IndicesTuple, MetricLoss, PairFunction, PairIndices
 from ..utils import _common, indexing
-from .multiple_losses import _require_metric_loss
+from .multiple_losses import _loss_excluding_self, _require_metric_loss
 
 _QUEUE_STATE_KEY = "queue_state"
 
@@ -132,7 +132,9 @@ class CrossBatchMemory(torch.nn.Module):
         mined = self.create_indices_tuple(
             anchors, anchor_labels, E_mem, L_mem, indices, anchor_slots
         )
-        loss = self.loss(anchors, anchor_labels, mined, E_mem, L_mem)
+        loss = _loss_excluding_self(
+            self.loss, anchors, anchor_labels, mined, E_mem, L_mem, anchor_slots
+        )
         self.embedding_memory[slots] = emb_for_queue.detach()
         self.label_memory[slots] = labels_for_queue
         self.queue_idx = (self.queue_idx + count) % self.memory_size

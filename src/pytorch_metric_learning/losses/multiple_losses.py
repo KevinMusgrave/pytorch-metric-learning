@@ -8,6 +8,8 @@ from .base_metric_loss_function import BaseMetricLossFunction
 
 
 class MultipleLosses(torch.nn.Module):
+    supports_self_idx = True
+
     def __init__(
         self,
         losses: Mapping[str, MetricLoss],
@@ -37,6 +39,8 @@ class MultipleLosses(torch.nn.Module):
         indices_tuple: Sequence[Tensor] | None = None,
         ref_emb: Tensor | None = None,
         ref_labels: Tensor | None = None,
+        *,
+        self_idx: Tensor | None = None,
     ) -> Tensor:
         total = torch.zeros((), device=embeddings.device, dtype=embeddings.dtype)
         for name, loss_func in self.losses.items():
@@ -45,9 +49,26 @@ class MultipleLosses(torch.nn.Module):
                 current = self.miners[name](
                     embeddings, labels, indices_tuple, ref_emb, ref_labels
                 )
-            loss = loss_func(embeddings, labels, current, ref_emb, ref_labels)
+            loss = _loss_excluding_self(
+                loss_func, embeddings, labels, current, ref_emb, ref_labels, self_idx
+            )
             total = total + loss * self.weights[name]
         return total
+
+
+def _loss_excluding_self(
+    loss: torch.nn.Module,
+    embeddings: Tensor,
+    labels: Tensor | None,
+    indices_tuple: Sequence[Tensor] | None,
+    ref_emb: Tensor | None,
+    ref_labels: Tensor | None,
+    self_idx: Tensor | None,
+) -> Tensor:
+    inputs = (embeddings, labels, indices_tuple, ref_emb, ref_labels)
+    if self_idx is None or not getattr(loss, "supports_self_idx", False):
+        return loss(*inputs)
+    return loss(*inputs, self_idx=self_idx)
 
 
 def _require_metric_loss(loss: object, owner: str) -> None:

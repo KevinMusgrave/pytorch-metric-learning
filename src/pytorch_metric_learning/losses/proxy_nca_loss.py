@@ -46,7 +46,7 @@ class ProxyNCALoss(BaseProxyLoss):
             weights,
             self.softmax_scale,
             self.distance.is_inverted,
-            exclude_self=False,
+            self_idx=None,
         )
 
     def default_distance(self) -> BaseDistance:

@@ -113,12 +113,13 @@ A supplied `indices_tuple` uses these coordinates:
   and negative indices refer to the gathered reference batch.
 
 With `"local_anchor"` and no `ref_emb`, the loss receives the gathered batch as
-`ref_emb`, so it cannot exclude self-pairs on its own. Without a supplied
+`ref_emb`, so it cannot find self-pairs on its own. Without a supplied
 `indices_tuple`, the wrapper passes every pair except each anchor's own gathered
 row. Losses that take their pairs from `indices_tuple` honor that exclusion.
-`NCALoss` uses `indices_tuple` only as miner weights, so under
-`"local_anchor"` it counts each anchor as its own zero-distance positive; use
-`"global"` with `NCALoss`.
+`NCALoss` uses `indices_tuple` only as miner weights, so the wrapper also passes
+each anchor's gathered row as
+[`self_idx`](losses.md#references-that-contain-the-embeddings), and the loss
+skips it.
 
 `CrossBatchMemory` supports both objectives. On every rank, it enqueues the complete
 gathered batch in rank order, so all queues stay identical. Memory replicas must begin

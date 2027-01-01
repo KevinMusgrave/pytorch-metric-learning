@@ -60,8 +60,10 @@ mean. Self-pair exclusion uses the rank's offset in the gathered reference set.
 The miner wrapper removes self-pairs from the candidates it passes to the miner,
 so a miner that selects one pair per anchor chooses among valid pairs instead of
 losing a self-pair selection afterward. The loss wrapper passes the gathered
-batch as `ref_emb` with a self-free pair tuple; losses that use `indices_tuple`
-only as weights, such as `NCALoss`, still see each anchor's own row.
+batch as `ref_emb` with a self-free pair tuple. A loss that uses `indices_tuple`
+only as weights cannot read the exclusion from it, so a loss class that declares
+`supports_self_idx` also receives each anchor's own row; see
+[self-comparisons in a reference set](numerics.md#self-comparisons-in-a-reference-set).
 Explicit reference tensors describe a separate set, so matching row positions
 are not self-pairs.
 

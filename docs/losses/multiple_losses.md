@@ -10,12 +10,15 @@ losses.MultipleLosses(losses, miners=None, weights=None)
 is:
 
 ```python {.signature}
-loss_func(embeddings, labels=None, indices_tuple=None, ref_emb=None, ref_labels=None)
+loss_func(embeddings, labels=None, indices_tuple=None, ref_emb=None, ref_labels=None, *, self_idx=None)
 ```
 
-This is the [`BaseMetricLossFunction` forward signature](../losses.md#forward-arguments).
+This is the [`BaseMetricLossFunction` forward signature](../losses.md#forward-arguments)
+without `mat`.
 It returns $\sum_k w_k L_k$ over the named losses, and passes `labels`,
-`ref_emb`, and `ref_labels` to every loss. A loss with a configured miner
+`ref_emb`, and `ref_labels` to every loss, and
+[`self_idx`](../losses.md#references-that-contain-the-embeddings) to the losses
+that use it. A loss with a configured miner
 receives that miner's output for
 `(embeddings, labels, indices_tuple, ref_emb, ref_labels)`, so the miner
 selects from the given `indices_tuple` as

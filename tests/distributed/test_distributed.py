@@ -20,6 +20,7 @@ from pytorch_metric_learning.losses import (
     CrossBatchMemory,
     MarginLoss,
     MultipleLosses,
+    NCALoss,
     NormalizedSoftmaxLoss,
 )
 from pytorch_metric_learning.miners import BatchEasyHardMiner, PairMarginMiner
@@ -606,6 +607,30 @@ def check_local_anchor_case(
         assert_close(observed_gradient(local), expected_gradient)
 
 
+def check_local_anchor_skips_own_row(
+    rank: int, device: torch.device, dtype: torch.dtype, sizes: tuple[int, int]
+) -> None:
+    inputs, labels = make_inputs(device, dtype)
+    selected = rank_slice(sizes, rank)
+    distance = LpDistance(normalize_embeddings=False, power=2)
+    rows = []
+    for index in range(selected.start, selected.stop):
+        others = torch.arange(len(inputs), device=device) != index
+        scores = -(inputs[index] - inputs[others]).double().square().sum(dim=1)
+        positive = labels[others] == labels[index]
+        if positive.any():
+            rows.append(scores.logsumexp(0) - scores[positive].logsumexp(0))
+    expected = torch.stack(rows).mean() * 2 if rows else inputs.new_zeros(())
+    for loss in (
+        NCALoss(distance=distance),
+        MultipleLosses({"nca": NCALoss(distance=distance)}),
+    ):
+        actual = DistributedLossWrapper(loss, objective="local_anchor")(
+            inputs[selected], labels[selected]
+        )
+        assert_close(actual, expected.to(dtype))
+
+
 def check_local_miner(
     rank: int, device: torch.device, dtype: torch.dtype, sizes: tuple[int, int]
 ) -> None:
@@ -834,6 +859,7 @@ def run_references(rank: int, address: str, backend: str) -> None:
             for sizes in ((2, 3), (0, 5), (5, 0)):
                 check_local_memory_with_miner(rank, device, dtype, sizes)
                 check_local_anchor_case(rank, device, dtype, sizes)
+                check_local_anchor_skips_own_row(rank, device, dtype, sizes)
                 check_local_miner(rank, device, dtype, sizes)
                 check_local_selecting_miner(rank, device, dtype, sizes)
                 check_local_multiple_losses_miner(rank, device, dtype, sizes)

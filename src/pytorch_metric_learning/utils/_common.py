@@ -205,6 +205,25 @@ def check_matrix_gradient(
         )
 
 
+def check_self_idx(
+    obj: torch.nn.Module,
+    self_idx: Tensor,
+    embeddings: Tensor,
+    ref_emb: Tensor | None,
+) -> None:
+    if not getattr(obj, "supports_self_idx", False):
+        raise ValueError(
+            f"{type(obj).__name__} does not use self_idx; exclude self-comparisons "
+            "from indices_tuple instead"
+        )
+    if ref_emb is None:
+        raise ValueError("self_idx requires ref_emb")
+    check_index_dtypes((self_idx,), "self_idx")
+    if self_idx.shape != (len(embeddings),):
+        raise ValueError("self_idx must hold one reference row per embedding")
+    check_device(self_idx, embeddings, "self_idx")
+
+
 def check_distance_type(
     obj: torch.nn.Module, distance_type: type | tuple[type, ...], **attributes
 ) -> None:

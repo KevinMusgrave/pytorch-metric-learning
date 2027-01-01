@@ -19,6 +19,7 @@ def _regularization_term(
 class BaseMetricLossFunction(nn.Module):
     label_ndim: int = 1
     supports_mat: ClassVar[bool] = False
+    supports_self_idx: ClassVar[bool] = False
     decomposes_by_anchor: bool = False
 
     def __init__(
@@ -60,9 +61,10 @@ class BaseMetricLossFunction(nn.Module):
         ref_labels: Tensor | None = None,
         *,
         mat: Tensor | None = None,
+        self_idx: Tensor | None = None,
     ) -> Tensor:
         terms = self.objective_terms(
-            embeddings, labels, indices_tuple, ref_emb, ref_labels, mat
+            embeddings, labels, indices_tuple, ref_emb, ref_labels, mat, self_idx
         )
         penalties = _distinct_penalties(self, terms, embeddings)
         loss = self.reducer(terms, embeddings, labels)
@@ -79,9 +81,10 @@ class BaseMetricLossFunction(nn.Module):
         ref_labels: Tensor | None = None,
         *,
         mat: Tensor | None = None,
+        self_idx: Tensor | None = None,
     ) -> LossDict:
         terms = self.objective_terms(
-            embeddings, labels, indices_tuple, ref_emb, ref_labels, mat
+            embeddings, labels, indices_tuple, ref_emb, ref_labels, mat, self_idx
         )
         return {**terms, **_distinct_penalties(self, terms, embeddings)}
 
@@ -93,15 +96,20 @@ class BaseMetricLossFunction(nn.Module):
         ref_emb: Tensor | None,
         ref_labels: Tensor | None,
         mat: Tensor | None = None,
+        self_idx: Tensor | None = None,
     ) -> LossDict:
         _common.prepare_inputs(embeddings, labels, ref_emb, ref_labels, self.label_ndim)
         indices = _common.as_indices_tuple(indices_tuple, embeddings.device)
-        if mat is None:
-            return self.compute_loss(embeddings, labels, indices, ref_emb, ref_labels)
-        _common.check_matrix(self, mat, embeddings, ref_emb)
-        _common.check_matrix_gradient(mat, embeddings, ref_emb)
+        options: dict[str, Tensor] = {}
+        if mat is not None:
+            _common.check_matrix(self, mat, embeddings, ref_emb)
+            _common.check_matrix_gradient(mat, embeddings, ref_emb)
+            options["mat"] = mat
+        if self_idx is not None:
+            _common.check_self_idx(self, self_idx, embeddings, ref_emb)
+            options["self_idx"] = self_idx
         compute = cast(Callable[..., LossDict], self.compute_loss)
-        return compute(embeddings, labels, indices, ref_emb, ref_labels, mat=mat)
+        return compute(embeddings, labels, indices, ref_emb, ref_labels, **options)
 
     def regularization_terms(self, embeddings: Tensor) -> LossDict:
         if self.embedding_regularizer is None:

@@ -529,12 +529,18 @@ class TestCrossBatchMemory(unittest.TestCase):
                         indices_tuple, recent(all_labels, batch_size)
                     )
 
+                    own_rows = (
+                        {"self_idx": recent(all_labels, batch_size)}
+                        if inner_loss.supports_self_idx
+                        else {}
+                    )
                     correct_loss = inner_loss(
                         embeddings,
                         labels,
                         (a1, p, a2, n),
                         all_embeddings,
                         all_labels,
+                        **own_rows,
                     )
                     self.assertTrue(torch.isclose(loss, correct_loss))
 

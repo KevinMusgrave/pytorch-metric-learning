@@ -55,6 +55,7 @@ loss_func(
     ref_labels=None,
     *,
     mat=None,
+    self_idx=None,
 )
 ```
 
@@ -69,6 +70,9 @@ loss_func(
   passing it alone raises `ValueError`.
 - **mat**: Optional precomputed distance matrix used in place of the loss's
   distance call; see [precomputed distance matrices](#precomputed-distance-matrices).
+- **self_idx**: Optional `(N,)` `int64` or `int32` tensor for a `ref_emb` that
+  contains the embeddings themselves; see
+  [references that contain the embeddings](#references-that-contain-the-embeddings).
 
 The return value is a scalar tensor connected to the embeddings and to the
 loss's parameters. When there are no valid pairs, triplets, or queries, the
@@ -80,6 +84,39 @@ result is a differentiable zero.
 is a separate reference set, even when it is the same tensor. See
 [reference sets](concepts.md#reference-sets) for the indexing rule and the
 `labels`/`ref_labels` combinations that raise `ValueError`.
+
+### References that contain the embeddings
+
+A memory bank or a gathered batch can hold a copy of each embedding. Losses that
+take their pairs from `indices_tuple` skip that copy when the tuple leaves it
+out. `NCALoss` compares each embedding with every reference and uses
+`indices_tuple` only as [miner weights](#miner-weights), so it needs the copy's
+position: `self_idx[i]` is the row of `ref_emb` that holds `embeddings[i]`, and
+that row is neither a positive nor part of the denominator.
+
+```python
+import torch
+from pytorch_metric_learning import losses
+
+embeddings = torch.randn(4, 8)
+labels = torch.tensor([0, 0, 1, 1])
+memory = torch.cat([torch.randn(6, 8), embeddings])
+memory_labels = torch.cat([torch.tensor([0, 1, 2, 0, 1, 2]), labels])
+loss = losses.NCALoss()(
+    embeddings,
+    labels,
+    ref_emb=memory,
+    ref_labels=memory_labels,
+    self_idx=torch.arange(6, 10),
+)
+```
+
+[CrossBatchMemory](losses/cross_batch_memory.md) and
+[DistributedLossWrapper](distributed.md) pass `self_idx` for you, including
+through [MultipleLosses](losses/multiple_losses.md), which forwards it to the
+losses that use it. Every other loss raises `ValueError` when it is supplied;
+check `type(loss).supports_self_idx` to test a loss class. It requires
+`ref_emb`, and another dtype raises `TypeError`.
 
 ### Precomputed distance matrices
 

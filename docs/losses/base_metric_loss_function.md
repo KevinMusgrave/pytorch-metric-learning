@@ -33,7 +33,8 @@ Subclasses implement
 which receives validated inputs. `labels` and `ref_labels` may be
 `None`; `indices_tuple` is `None`, a `PairIndices`, or a `TripletIndices`; and
 `ref_emb` is `None` for self-comparison. It returns a `types.LossDict`, or `{}`
-when there is nothing to compute. Override `default_distance()` and
+when there is nothing to compute. A subclass that sets `supports_mat` or
+`supports_self_idx` also receives that keyword when the caller passes it. Override `default_distance()` and
 `default_reducer()` to change the defaults, and `regularization_terms` to add a
 penalty that is applied after reduction. See
 [custom losses](../extend/losses.md).

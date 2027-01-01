@@ -16,13 +16,13 @@ def _nca_terms(
     weights: Tensor,
     scale: float,
     is_inverted: bool,
-    exclude_self: bool,
+    self_idx: Tensor | None,
 ) -> LossDict:
     dtype = _common.accumulation_dtype(mat.dtype)
     logits = mat.to(dtype) * (1 if is_inverted else -1)
     candidates = torch.ones_like(logits, dtype=torch.bool)
-    if exclude_self:
-        candidates.fill_diagonal_(False)
+    if self_idx is not None:
+        candidates[_common.arange_like(mat), self_idx] = False
     same = (labels.unsqueeze(1) == reference_labels.unsqueeze(0)) & candidates
     valid = torch.where(same.any(dim=1))[0]
     if len(valid) == 0:
@@ -46,6 +46,7 @@ def _nca_terms(
 
 class NCALoss(BaseMetricLossFunction):
     supports_mat = True
+    supports_self_idx = True
 
     def __init__(
         self, softmax_scale: float = 1, **options: Unpack[LossOptions]
@@ -62,6 +63,7 @@ class NCALoss(BaseMetricLossFunction):
         ref_labels: Tensor | None,
         *,
         mat: Tensor | None = None,
+        self_idx: Tensor | None = None,
     ) -> LossDict:
         labels = _common.labels_required(labels)
         _, reference_labels = _common.resolve_reference(
@@ -80,7 +82,7 @@ class NCALoss(BaseMetricLossFunction):
             weights,
             self.softmax_scale,
             self.distance.is_inverted,
-            exclude_self=ref_emb is None,
+            _common.arange_like(embeddings) if ref_emb is None else self_idx,
         )
 
     def default_distance(self) -> BaseDistance:

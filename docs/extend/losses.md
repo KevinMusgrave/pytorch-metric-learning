@@ -11,6 +11,14 @@ set the class attribute `supports_mat = True` and add a keyword-only
 `self.distance` otherwise. Without the attribute, passing `mat` raises `ValueError`,
 so a loss cannot ignore it by accident.
 
+A loss that compares each embedding with every reference, rather than with the
+pairs in `indices_tuple`, needs to know which reference is the embedding's own
+copy. Set `supports_self_idx = True` and add a keyword-only
+`self_idx: Tensor | None = None` to `compute_loss` to receive it from
+[`CrossBatchMemory`](../losses/cross_batch_memory.md) and
+[`DistributedLossWrapper`](../distributed.md); see
+[references that contain the embeddings](../losses.md#references-that-contain-the-embeddings).
+
 [`anchor_batched_backward`](../losses/anchor_batched_backward.md) accepts a loss
 that sets the class attribute `decomposes_by_anchor = True`. Set it only when the
 objective is a sum of per-element terms that each depend on one anchor's row. A

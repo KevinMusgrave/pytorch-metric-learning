@@ -20,7 +20,9 @@ Here $\mathbf{r}_j$ are the reference embeddings, $R_i$ is the set of references
 
 **Implementation notes**: Without `ref_emb`, the references are the other
 embeddings in the batch, so $R_i$ excludes $i$ itself, as in the paper's
-$p_{ii} = 0$. With `ref_emb`, $R_i$ is every reference row. A query is valid
+$p_{ii} = 0$. With `ref_emb`, $R_i$ is every reference row, except row `self_idx[i]` when
+[`self_idx`](../losses.md#references-that-contain-the-embeddings) marks the
+query's own copy. A query is valid
 when it has at least one positive reference; other queries are skipped. The
 loss is computed in log space as
 $\log \sum_{k \in R_i} e^{\cdot} - \log \sum_{j \in C_i} e^{\cdot}$, so the loss

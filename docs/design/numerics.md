@@ -449,6 +449,21 @@ the component pages; upstream provenance for reference tests is in
 `THIRD_PARTY_NOTICES.md`. The development baseline uses current PyTorch;
 compatibility with obsolete PyTorch releases is not a requirement.
 
+## Self-comparisons in a reference set
+
+`CrossBatchMemory` and the local-anchor distributed wrapper hand a loss a
+reference set that contains the anchors, and describe the exclusion with a pair
+tuple that leaves each anchor's own row out. `NCALoss` reads tuples only as
+weights, so it kept that row: a positive at distance zero, whose term dominates
+both sums. The loss and its gradient then vanish as `softmax_scale` grows, and a
+query with no other positive counts as valid.
+
+The tuple cannot carry the exclusion. After a miner has run, a missing pair may be
+a self-pair or a pair the miner dropped, and comparing vectors would also remove
+distinct duplicates. The wrapper knows the row, so it passes `self_idx`. Support
+is a class declaration for the reason given for `supports_mat` below: a loss that
+ignored the argument would train on the wrong objective without raising.
+
 ## Shared distance matrices
 
 Issue #211 asked to compute one distance matrix for a miner and its losses. Issue

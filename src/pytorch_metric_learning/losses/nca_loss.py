@@ -9,6 +9,16 @@ from ..utils import _common, indexing
 from .base_metric_loss_function import BaseMetricLossFunction
 
 
+def _scaled_difference(scores: Tensor, offset: Tensor, scale: float) -> Tensor:
+    difference = scores - offset
+    logits = difference * scale
+    if scale < 1:
+        logits = torch.where(
+            torch.isfinite(difference), logits, scores * scale - offset * scale
+        )
+    return logits
+
+
 def _nca_terms(
     mat: Tensor,
     labels: Tensor,
@@ -29,18 +39,18 @@ def _nca_terms(
         return {}
     logits, candidates, same = logits[valid], candidates[valid], same[valid]
     scores = logits if scale >= 0 else -logits
-    offset = scores.masked_fill(~candidates, -torch.inf).amax(dim=1, keepdim=True)
-    difference = scores - offset
-    logits = difference * abs(scale)
-    if abs(scale) < 1:
-        logits = torch.where(
-            torch.isfinite(difference),
-            logits,
-            scores * abs(scale) - offset * abs(scale),
-        )
-    all_lse = torch.logsumexp(logits.masked_fill(~candidates, -torch.inf), dim=1)
+    negative = candidates & ~same
+    no_negative = ~negative.any(dim=1)
+    negative = torch.where(no_negative[:, None], same, negative)
+    pos_max = scores.detach().masked_fill(~same, -torch.inf).amax(dim=1)
+    neg_max = scores.detach().masked_fill(~negative, -torch.inf).amax(dim=1)
+    offset = torch.where(same, pos_max[:, None], neg_max[:, None])
+    logits = _scaled_difference(scores, offset, abs(scale))
     pos_lse = torch.logsumexp(logits.masked_fill(~same, -torch.inf), dim=1)
-    losses = (all_lse - pos_lse) * weights[valid]
+    neg_lse = torch.logsumexp(logits.masked_fill(~negative, -torch.inf), dim=1)
+    gap = _scaled_difference(neg_max, pos_max, abs(scale))
+    penalty = torch.nn.functional.softplus(gap + (neg_lse - pos_lse))
+    losses = penalty.masked_fill(no_negative, 0) * weights[valid]
     return {"loss": {"losses": losses.to(mat.dtype), "indices": valid}}
 
 

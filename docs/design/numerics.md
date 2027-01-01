@@ -888,6 +888,15 @@ using infinite masks, so no all-masked reduction contributes an undefined
 gradient. The proxy objective uses the same fix and is covered by closed-form
 embedding and center-gradient references.
 
+Even after centering a row, the total and positive log masses can round
+to the same value. With scores 0 and −20 in float32, this dropped a positive
+loss of about 2.06e-9 from the nonzero average. The shared NCA calculation
+uses softplus of the negative-to-positive log mass ratio. Separate detached
+maxima preserve the relative scores within either group when it trails the
+other by a large amount. Subtracting the maxima after centering recovers the
+between-group difference. A row without negatives reuses its positive mask
+during reduction, then contributes an exact zero with zero gradient.
+
 ## RankedList temperature scaling
 
 Softmax cannot repair logits that already overflowed during temperature
